@@ -10,8 +10,12 @@ Si contradicen algo de más abajo, vale lo de esta sección.
 
 - **Stock:** por ahora no se manejan cantidades. Cada combinación de talle y color se marca a mano como disponible o no.
 - **Precios:** cada producto tiene precio minorista y mayorista, iguales para todos sus talles y colores. La oferta aplica solo al minorista.
-- **Regla mayorista:** cada producto define desde cuántas prendas vale el precio por mayor (6 si no se cambia). Se cuentan las prendas de ese producto, sumando talles y colores; no se mezclan productos distintos. Un pedido puede tener productos por menor y por mayor a la vez, así que en la fase 4 `pedidos.lista_precios` tiene que pasar a cada ítem.
-- **Pedidos hasta la fase 4:** el carrito manda el pedido por WhatsApp. El número está en `NEXT_PUBLIC_WHATSAPP` (por ahora, el de Fernando).
+- **Regla mayorista:** cada producto define desde cuántas prendas vale el precio por mayor (6 si no se cambia). Se cuentan las prendas de ese producto, sumando talles y colores; no se mezclan productos distintos. Un pedido puede tener productos por menor y por mayor a la vez, así que la lista de precios se guarda en cada prenda (`pedido_items.lista_precios`).
+- **Checkout:** `/comprar` guarda el pedido y `/pedido?id=…` muestra cómo sigue. El precio se recalcula siempre en el servidor. Mismo precio con los dos medios de pago, por ahora.
+- **Mercado Pago:** Checkout Pro vía Orders API, con credenciales de prueba. Un pedido pasa a pagado solo después de consultarle el pago a Mercado Pago y comparar el total. El aviso llega a `/api/mercado-pago`; si no llega, la página del pedido lo confirma igual. Las devoluciones hechas en Mercado Pago todavía no cambian el pedido (fase 5).
+- **Transferencia:** el alias sale de `TRANSFERENCIA_ALIAS` hasta que se cargue desde el panel (fase 5). Marcar una transferencia como pagada también es de la fase 5.
+- **Emails:** Mailgun (cuenta de Fernando). Sin dominio propio solo se le avisa a la tienda, en `AVISOS_EMAIL`. Los emails a clientes se activan al configurar `EMAIL_REMITENTE` con un dominio verificado.
+- **WhatsApp:** consultas, comprobantes y entrega. El número está en `NEXT_PUBLIC_WHATSAPP` (por ahora, el de Fernando).
 - **Envíos:** todavía no se manejan; la entrega se coordina por WhatsApp.
 - **Dominio y facturación:** más adelante.
 - **Cuentas:** Supabase y Cloudinary a nombre de Fernando. Mercado Pago también, solo para pruebas; antes de vender hay que pasarlo a la cuenta de la dueña.
@@ -41,7 +45,7 @@ Supuestos:
   - Free: 500 MB DB, 1 GB archivos (máx. 50 MB por archivo), 5 GB transferencia, sin backups automáticos, pausa tras 1 semana sin uso.
   - Por eso: las fotos y videos NO van a Supabase Storage, y hay que armar un backup diario propio (pg_dump desde GitHub Actions).
 - Cloudinary (plan gratis) para fotos y videos: optimización y CDN.
-- Resend o similar (plan gratis) para emails de pedidos.
+- Mailgun (plan gratis) para emails de pedidos.
 - Mercado Pago Checkout Pro para pagos, con webhook de confirmación. También pago por transferencia.
 - Dominio .com.ar (NIC Argentina).
 

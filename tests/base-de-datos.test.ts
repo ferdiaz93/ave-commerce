@@ -34,10 +34,10 @@ beforeAll(async () => {
   await db.exec(`
     insert into auth.users values ('${ADMIN}'), ('${OTRA}');
     insert into public.administradoras (user_id) values ('${ADMIN}');
-    insert into public.pedidos (medio_pago, lista_precios, cliente_nombre, cliente_celular, cliente_email, total)
-      values ('transferencia', 'minorista', 'Prueba', '1155550134', 'prueba@ejemplo.com', 38900);
-    insert into public.pedido_items (pedido_id, producto_id, producto_nombre, talle, color, precio_unitario, cantidad)
-      select p.id, x.id, x.nombre, 'M', 'Amarillo', 38900, 1
+    insert into public.pedidos (medio_pago, cliente_nombre, cliente_celular, cliente_email, total)
+      values ('transferencia', 'Prueba', '1155550134', 'prueba@ejemplo.com', 38900);
+    insert into public.pedido_items (pedido_id, producto_id, producto_nombre, talle, color, precio_unitario, cantidad, lista_precios)
+      select p.id, x.id, x.nombre, 'M', 'Amarillo', 38900, 1, 'minorista'
       from public.pedidos p, public.productos x where x.slug = 'buzo-zorzal';
   `);
 });
@@ -183,5 +183,36 @@ describe("reglas de los datos", () => {
     await db.query("delete from productos where slug = 'buzo-zorzal'");
     const { rows } = await db.query("select producto_id, producto_nombre, precio_unitario from pedido_items");
     expect(rows).toEqual([{ producto_id: null, producto_nombre: "Buzo Zorzal", precio_unitario: 38900 }]);
+  });
+});
+
+describe("pedidos de la tienda", () => {
+  const ID = "10000000-0000-4000-8000-000000000001";
+  const guardar = (nombre = "Ana") => `select guardar_pedido(jsonb_build_object(
+    'id', '${ID}', 'medio_pago', 'mercado_pago', 'cliente_nombre', '${nombre}', 'cliente_celular', '1155550134',
+    'cliente_email', 'ana@ejemplo.com', 'items', (select jsonb_agg(jsonb_build_object(
+      'producto_id', p.id, 'producto_nombre', p.nombre, 'talle', 'M', 'color', 'Azul',
+      'precio_unitario', case p.slug when 'vestido-tijereta' then 27200 else 18900 end,
+      'cantidad', case p.slug when 'vestido-tijereta' then 6 else 1 end,
+      'lista_precios', case p.slug when 'vestido-tijereta' then 'mayorista' else 'minorista' end))
+      from public.productos p where p.slug in ('vestido-tijereta', 'remera-calandria'))))`;
+
+  it("solo los crea el servidor", async () => {
+    await expect(como("anon", guardar())).rejects.toThrow(/permission denied/);
+    await expect(como("authenticated", guardar(), ADMIN)).rejects.toThrow(/permission denied/);
+  });
+  it("calcula el total y mezcla precios por menor y por mayor", async () => {
+    await como("service_role", guardar());
+    const [pedido] = await como<{ total: number; estado: string }>("service_role", `select total, estado from pedidos where id = '${ID}'`);
+    expect(pedido).toEqual({ total: 6 * 27200 + 18900, estado: "esperando_pago" });
+    const items = await como<{ lista_precios: string; variante_id: string | null }>(
+      "service_role", `select lista_precios, variante_id from pedido_items where pedido_id = '${ID}' order by lista_precios`);
+    expect(items.map((i) => i.lista_precios)).toEqual(["mayorista", "minorista"]);
+    expect(items.every((i) => i.variante_id)).toBe(true);
+  });
+  it("no se duplica ni cambia si se reintenta", async () => {
+    await como("service_role", guardar("Otra"));
+    expect(await como("service_role", `select cliente_nombre from pedidos where id = '${ID}'`)).toEqual([{ cliente_nombre: "Ana" }]);
+    expect(await como("service_role", `select id from pedido_items where pedido_id = '${ID}'`)).toHaveLength(2);
   });
 });

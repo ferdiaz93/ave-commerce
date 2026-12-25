@@ -27,7 +27,12 @@ type Registro = {
  * Todos los productos visibles, del más nuevo al más viejo. Es una consulta
  * anónima directa: no usa cookies, así las páginas se pueden guardar en caché.
  */
-export const leerTienda = cache(async () => {
+export const leerTienda = cache(() => consultarTienda());
+
+/** Lo mismo pero sin caché, para confirmar precios y talles al comprar. */
+export const leerTiendaAhora = () => consultarTienda({ cache: "no-store" });
+
+async function consultarTienda(opciones?: RequestInit) {
   const { url, clave } = entornoSupabase();
   const consulta = new URLSearchParams({
     select:
@@ -36,7 +41,7 @@ export const leerTienda = cache(async () => {
     visible: "eq.true",
     order: "creado_en.desc",
   });
-  const r = await fetch(`${url.replace(/\/$/, "")}/rest/v1/productos?${consulta}`, { headers: { apikey: clave } });
+  const r = await fetch(`${url.replace(/\/$/, "")}/rest/v1/productos?${consulta}`, { ...opciones, headers: { apikey: clave } });
   if (!r.ok) throw new Error(`No se pudieron leer los productos (${r.status}).`);
   const registros = (await r.json()) as Registro[];
 
@@ -57,7 +62,7 @@ export const leerTienda = cache(async () => {
   });
   // Solo aparecen las categorías que tienen algo para mostrar.
   return { productos, categorias: [...categorias.values()].sort((a, b) => a.orden - b.orden) };
-});
+}
 
 export const paraCarrito = (p: Producto): ProductoCarrito => ({
   id: p.id, slug: p.slug, nombre: p.nombre, foto: p.medios[0] ? miniatura(p.medios[0], 200, 256) : null,

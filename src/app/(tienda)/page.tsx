@@ -6,8 +6,8 @@ import { GRILLA, paraTarjeta, Tarjeta } from "./tarjeta";
 
 const PASOS = [
   ["Elegís talle y color", "No hace falta crear una cuenta."],
-  ["Nos mandás el pedido", "El carrito arma el mensaje de WhatsApp por vos."],
-  ["Coordinamos el pago y la entrega", "Te respondemos con todos los datos."],
+  ["Pagás como te quede cómodo", "Con Mercado Pago o por transferencia."],
+  ["Coordinamos la entrega", "Te escribimos por WhatsApp."],
 ];
 
 export default async function Inicio() {

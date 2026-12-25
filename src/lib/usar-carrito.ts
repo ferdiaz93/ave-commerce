@@ -57,3 +57,5 @@ export function cambiarCantidad(r: Omit<Renglon, "cantidad">, cantidad: number) 
       .filter((x) => x.cantidad > 0),
   );
 }
+
+export const vaciarCarrito = () => guardar([]);

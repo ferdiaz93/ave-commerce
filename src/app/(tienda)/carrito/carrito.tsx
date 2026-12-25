@@ -4,7 +4,6 @@ import Link from "next/link";
 import { estilos } from "@/app/estilos";
 import { calcularCarrito, CANTIDAD_MAXIMA, type ProductoCarrito } from "@/lib/carrito";
 import { mostrarPrecio } from "@/lib/precios";
-import { linkWhatsapp } from "@/lib/sitio";
 import { cambiarCantidad, useRenglones } from "@/lib/usar-carrito";
 
 const prendas = (n: number) => `${n} ${n === 1 ? "prenda" : "prendas"}`;
@@ -20,12 +19,6 @@ export function Carrito({ catalogo }: { catalogo: ProductoCarrito[] }) {
         <Link href="/ropa" className={estilos.principal}>Ver toda la ropa</Link>
       </div>
     );
-
-  const pedido = linkWhatsapp([
-    "Hola, quiero hacer este pedido:",
-    ...c.productos.flatMap((g) => g.renglones.map((r) => `- ${r.cantidad} x ${g.producto.nombre}, ${r.color.toLowerCase()}, talle ${r.talle} (${mostrarPrecio(g.unitario)} c/u${g.esPorMayor ? ", por mayor" : ""})`)),
-    `Total: ${mostrarPrecio(c.total)}`,
-  ].join("\n"));
 
   return (
     <>
@@ -93,8 +86,8 @@ export function Carrito({ catalogo }: { catalogo: ProductoCarrito[] }) {
       {c.cantidad > 0 && (
         <div className="flex flex-col gap-3 px-4 pt-2">
           <p className="flex flex-wrap justify-between gap-x-4 text-[19px] leading-6 font-semibold"><span>Total ({prendas(c.cantidad)})</span><span>{mostrarPrecio(c.total)}</span></p>
-          <p className="text-sm text-tinta-suave">El pago y la entrega los coordinamos por WhatsApp.</p>
-          {pedido && <a href={pedido} target="_blank" rel="noopener" className={estilos.principal}>Hacer el pedido por WhatsApp</a>}
+          <p className="text-sm text-tinta-suave">La entrega la coordinamos por WhatsApp después de la compra.</p>
+          <Link href="/comprar" className={estilos.principal}>Comprar</Link>
           <Link href="/ropa" className={estilos.secundario}>Seguir mirando</Link>
         </div>
       )}
