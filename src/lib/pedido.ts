@@ -14,11 +14,50 @@ export type ItemPedido = {
 export type VistaPedido = {
   numero: number; estado: EstadoPedido; medio: MedioPago; total: number; items: ItemPedido[];
   pago: EstadoPago | null;
+  seguimiento: string | null;
   transferencia: { alias: string; titular: string | null } | null;
 };
 export type PedidoNuevo = {
   id: string; nombre: string; celular: string; email: string; medio: MedioPago; total: number; renglones: Renglon[];
 };
+
+/** Cómo se llama cada estado en el panel. */
+export const NOMBRE_ESTADO: Record<EstadoPedido, string> = {
+  esperando_pago: "Esperando pago", pagado: "Para entregar", enviado: "Enviado", entregado: "Entregado", cancelado: "Cancelado",
+};
+
+export type Paso = "pagado" | "enviado" | "entregado" | "cancelado" | "volver";
+/** A qué estado lleva cada paso del panel, o null si no corresponde. */
+export function destino(
+  p: { estado: EstadoPedido; medio_pago: MedioPago; pagado_en: string | null; total: number; devuelto: number }, paso: Paso,
+): EstadoPedido | null {
+  const transferencia = p.medio_pago === "transferencia";
+  switch (paso) {
+    // Los pagos de Mercado Pago se confirman solos, nunca a mano.
+    case "pagado": return p.estado === "esperando_pago" && transferencia ? "pagado" : null;
+    case "enviado": return p.estado === "pagado" ? "enviado" : null;
+    case "entregado": return p.estado === "pagado" || p.estado === "enviado" ? "entregado" : null;
+    case "cancelado": return p.estado === "entregado" || p.estado === "cancelado" ? null : "cancelado";
+    case "volver":
+      if (p.estado === "entregado") return "enviado";
+      if (p.estado === "enviado") return "pagado";
+      if (p.estado === "pagado") return transferencia ? "esperando_pago" : null;
+      if (p.estado === "cancelado" && p.devuelto < p.total) return p.pagado_en ? "pagado" : "esperando_pago";
+      return null;
+    default: return null;
+  }
+}
+
+/** Pasa un celular argentino, escrito como sea, al formato que usa WhatsApp. */
+export function celularWhatsapp(celular: string) {
+  let n = celular.replace(/\D/g, "").replace(/^00/, "");
+  if (celular.trim().startsWith("+") && !n.startsWith("54")) return n;
+  if (n.startsWith("54") && n.length > 11) n = n.slice(2).replace(/^9/, "");
+  n = n.replace(/^0/, "");
+  // "11 15 5555 0134": el 15 va después de la característica y sobra.
+  if (n.length === 12) n = n.replace(/^(11|[23]\d{2}|[23]\d{3})15/, "$1");
+  return n.length === 10 ? `549${n}` : n;
+}
 
 /** Mercado Pago acepta hasta 100 prendas distintas por pago. */
 export const RENGLONES_MAXIMOS = 100;

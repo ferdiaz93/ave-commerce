@@ -1,8 +1,8 @@
 import "server-only";
+import type { Transferencia } from "./configuracion";
 import { describirItem, type ItemPedido, type MedioPago } from "./pedido";
 import { mostrarPrecio } from "./precios";
 import { URL_SITIO } from "./sitio";
-import { datosTransferencia } from "./transferencia";
 
 // Las cuentas de Mailgun creadas en Europa usan https://api.eu.mailgun.net.
 const API = process.env.MAILGUN_API || "https://api.mailgun.net";
@@ -18,7 +18,7 @@ export const emailsListos = () => Boolean(process.env.MAILGUN_API_KEY && process
 const escapar = (t: string) =>
   t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export function armarEmails(p: Pedido): { tienda: Email; cliente: Email | null } {
+export function armarEmails(p: Pedido, t: Transferencia | null): { tienda: Email; cliente: Email | null } {
   const pago = p.medio_pago === "mercado_pago";
   const prendas = p.items.map((i) =>
     `${i.cantidad} x ${describirItem(i)}: ${mostrarPrecio(i.precio_unitario * i.cantidad)}${i.lista_precios === "mayorista" ? " (por mayor)" : ""}`);
@@ -31,12 +31,12 @@ export function armarEmails(p: Pedido): { tienda: Email; cliente: Email | null }
       pago ? "Entró un pedido y ya está pagado." : "Entró un pedido. Fijate que llegue la transferencia antes de prepararlo.",
       ...prendas, total,
       `Cliente: ${p.cliente_nombre}`, `Celular: ${p.cliente_celular}`, `Email: ${p.cliente_email}`,
+      `Verlo en el panel: ${URL_SITIO}/panel/pedidos/${p.id}`,
     ],
   };
   let cliente: Email | null = null;
   // Los emails a clientes se activan al configurar un remitente con dominio propio.
   if (process.env.EMAIL_REMITENTE) {
-    const t = datosTransferencia();
     cliente = {
       para: p.cliente_email,
       asunto: pago ? `Recibimos tu pago del pedido ${p.numero}` : `Tu pedido ${p.numero}: falta la transferencia`,
@@ -79,8 +79,8 @@ async function mandar(e: Email, pedidoId: string) {
  * Falla solo si no salió el aviso a la tienda. Si falla el del cliente (por
  * ejemplo, porque escribió mal su email) se anota y no se repite el otro.
  */
-export async function mandarEmails(p: Pedido) {
-  const { tienda, cliente } = armarEmails(p);
+export async function mandarEmails(p: Pedido, t: Transferencia | null) {
+  const { tienda, cliente } = armarEmails(p, t);
   await mandar(tienda, p.id);
   if (cliente) await mandar(cliente, p.id).catch(console.error);
 }

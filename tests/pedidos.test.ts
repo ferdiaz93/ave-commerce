@@ -1,8 +1,10 @@
 import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { armarEmails } from "../src/lib/emails";
-import { estadoDePago, firmaValida, pagoCompleto, sePuedePagar, type Orden } from "../src/lib/mercado-pago";
-import { revisarPedido } from "../src/lib/pedido";
+import { estadoDePago, firmaValida, montoDevuelto, pagoCompleto, sePuedePagar, type Orden } from "../src/lib/mercado-pago";
+import { revisarAjustes } from "../src/lib/ajustes";
+import { elegirTransferencia } from "../src/lib/configuracion";
+import { celularWhatsapp, destino, revisarPedido, type EstadoPedido, type Paso } from "../src/lib/pedido";
 
 vi.mock("server-only", () => ({}));
 afterEach(() => vi.unstubAllEnvs());
@@ -76,15 +78,72 @@ describe("emails", () => {
   it("sin dominio propio solo le avisa a la tienda", () => {
     vi.stubEnv("AVISOS_EMAIL", "tienda@ejemplo.com");
     vi.stubEnv("EMAIL_REMITENTE", "");
-    const { tienda, cliente } = armarEmails(pedido);
+    const { tienda, cliente } = armarEmails(pedido, null);
     expect([tienda.para, cliente]).toEqual(["tienda@ejemplo.com", null]);
     expect(tienda.lineas).toContain("6 x Buzo, azul, talle M: $163.200 (por mayor)");
   });
   it("con dominio propio también le escribe al cliente", () => {
     vi.stubEnv("EMAIL_REMITENTE", "ave <pedidos@ejemplo.com>");
-    vi.stubEnv("TRANSFERENCIA_ALIAS", "ave.ropa");
-    const { cliente } = armarEmails(pedido);
+    const { cliente } = armarEmails(pedido, { alias: "ave.ropa", titular: null });
     expect(cliente?.para).toBe("ana@ejemplo.com");
     expect(cliente?.lineas.join(" ")).toContain("alias ave.ropa");
+  });
+});
+
+describe("devoluciones", () => {
+  const orden: Orden = { id: "ORD1", status: "processed", status_detail: "accredited", external_reference: ID, total_amount: "18000.00" };
+  const parcial = (refunds: { amount: string; status: string }[]) => ({ ...orden, status_detail: "partially_refunded", transactions: { refunds } });
+  it("distingue total, parcial y sin devolución", () => {
+    expect(montoDevuelto(orden, 18000)).toBe(0);
+    expect(montoDevuelto({ ...orden, status: "refunded", status_detail: "refunded" }, 18000)).toBe(18000);
+    expect(montoDevuelto({ ...orden, status: "charged_back", status_detail: "settled" }, 18000)).toBe(18000);
+    expect(montoDevuelto(parcial([{ amount: "5000", status: "processed" }, { amount: "1000.00", status: "processed" }, { amount: "900", status: "failed" }]), 18000)).toBe(6000);
+  });
+  it("no inventa un monto si no lo sabe", () => {
+    expect(montoDevuelto(parcial([]), 18000)).toBeNull();
+    expect(montoDevuelto({ ...orden, status: "canceled", status_detail: "canceled" }, 18000)).toBeNull();
+  });
+});
+
+describe("pasos del pedido en el panel", () => {
+  const p = (estado: EstadoPedido, medio_pago: "mercado_pago" | "transferencia" = "transferencia", mas = {}) =>
+    ({ estado, medio_pago, pagado_en: estado === "esperando_pago" ? null : "2026-12-25", total: 100, devuelto: 0, ...mas });
+  it.each<[EstadoPedido, Paso, EstadoPedido | null]>([
+    ["esperando_pago", "pagado", "pagado"], ["esperando_pago", "enviado", null], ["esperando_pago", "entregado", null],
+    ["pagado", "enviado", "enviado"], ["pagado", "entregado", "entregado"], ["pagado", "volver", "esperando_pago"],
+    ["enviado", "entregado", "entregado"], ["enviado", "volver", "pagado"], ["entregado", "volver", "enviado"],
+    ["entregado", "cancelado", null], ["cancelado", "pagado", null], ["cancelado", "volver", "pagado"],
+  ])("%s + %s = %s", (estado, paso, hasta) => expect(destino(p(estado), paso)).toBe(hasta));
+  it("los pagos de Mercado Pago no se marcan ni se deshacen a mano", () => {
+    expect(destino(p("esperando_pago", "mercado_pago"), "pagado")).toBeNull();
+    expect(destino(p("pagado", "mercado_pago"), "volver")).toBeNull();
+  });
+  it("un cancelado vuelve según si estaba pagado, salvo que se haya devuelto todo", () => {
+    expect(destino(p("cancelado", "transferencia", { pagado_en: null }), "volver")).toBe("esperando_pago");
+    expect(destino(p("cancelado", "mercado_pago", { devuelto: 100 }), "volver")).toBeNull();
+  });
+  it("ignora pasos inventados", () => expect(destino(p("pagado"), "borrar" as Paso)).toBeNull());
+});
+
+it.each([
+  ["11 5555 0134", "5491155550134"], ["+54 9 11 5555-0134", "5491155550134"], ["54 11 5555 0134", "5491155550134"],
+  ["011 5555 0134", "5491155550134"], ["11 15 5555 0134", "5491155550134"], ["0351 15 555 0134", "5493515550134"],
+  ["2901 15 55 0134", "5492901550134"], ["+598 91 234 567", "59891234567"],
+])("WhatsApp de %s", (escrito, link) => expect(celularWhatsapp(escrito)).toBe(link));
+
+describe("ajustes", () => {
+  const bien = { alias: " ave.ropa ", titular: "Ana  Paz", titulo: "Hola", foto: null };
+  it("limpia los espacios y acepta no tener alias", () => {
+    expect(revisarAjustes(bien)).toEqual({ ajustes: { alias: "ave.ropa", titular: "Ana Paz", titulo: "Hola", foto: null } });
+    expect(revisarAjustes({ ...bien, alias: "" })).toHaveProperty("ajustes");
+  });
+  it.each([["alias", "corto"], ["alias", "con espacios"], ["alias", "a".repeat(21)], ["titulo", " "], ["titulo", "a".repeat(81)], ["titular", "a".repeat(101)]])(
+    "rechaza %s inválido: %s", (campo, valor) => expect(revisarAjustes({ ...bien, [campo]: valor })).toHaveProperty("error"));
+  it("usa los datos del entorno solo hasta que se guardan otros", () => {
+    vi.stubEnv("TRANSFERENCIA_ALIAS", "del.entorno");
+    vi.stubEnv("TRANSFERENCIA_TITULAR", "");
+    expect(elegirTransferencia({ transferencia_alias: null, transferencia_titular: null })).toEqual({ alias: "del.entorno", titular: null });
+    expect(elegirTransferencia({ transferencia_alias: "del.panel", transferencia_titular: "Ana" })).toEqual({ alias: "del.panel", titular: "Ana" });
+    expect(elegirTransferencia({ transferencia_alias: "", transferencia_titular: null })).toBeNull();
   });
 });

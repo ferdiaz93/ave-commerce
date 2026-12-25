@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { estilos } from "@/app/estilos";
+import { leerBanner } from "@/lib/configuracion";
+import { miniatura } from "@/lib/medios";
 import { leerTienda } from "@/lib/tienda";
 import { Foto } from "./foto";
 import { GRILLA, paraTarjeta, Tarjeta } from "./tarjeta";
@@ -10,23 +12,34 @@ const PASOS = [
   ["Coordinamos la entrega", "Te escribimos por WhatsApp."],
 ];
 
+const fotoBanner = (id: string, lado: number) => miniatura({ cloudinary_id: id, tipo: "foto" }, lado, lado);
+
 export default async function Inicio() {
-  const { productos, categorias } = await leerTienda();
+  const [{ productos, categorias }, banner] = await Promise.all([leerTienda(), leerBanner()]);
   const destacados = productos.filter((p) => p.destacado);
   // Si todavía no se destacó nada, se muestran los más nuevos.
   const lista = (destacados.length ? destacados : productos).slice(0, 8);
 
   return (
     <>
-      <section className="relative flex min-h-141 flex-col justify-between overflow-hidden rounded-br-[160px] bg-celeste px-4 py-8 lg:px-24 lg:py-14">
-        <h1 className="relative z-10 max-w-lg text-[44px] leading-none font-bold tracking-[-0.02em] lg:text-7xl">Ropa cómoda para salir como estás</h1>
-        {/* Dibujo provisorio, hasta tener la foto del banner. */}
+      <section className="relative flex min-h-141 flex-col justify-between gap-6 overflow-hidden rounded-br-[160px] bg-celeste px-4 py-8 lg:px-24 lg:py-14">
+        <h1 className="relative z-10 max-w-lg text-[44px] leading-none font-bold tracking-[-0.02em] break-words md:max-w-[45%] lg:text-7xl">{banner.titulo}</h1>
+        {banner.foto ? (
+          // eslint-disable-next-line @next/next/no-img-element -- Cloudinary ya entrega cada tamaño optimizado
+          <img
+            src={fotoBanner(banner.foto, 900)} srcSet={`${fotoBanner(banner.foto, 900)} 900w, ${fotoBanner(banner.foto, 1600)} 1600w`}
+            sizes="(min-width: 768px) 50vw, 100vw" alt="" width={900} height={900} fetchPriority="high"
+            className="-mx-4 aspect-square w-[calc(100%+2rem)] max-w-none object-cover md:absolute md:inset-y-0 md:right-0 md:mx-0 md:aspect-auto md:h-full md:w-1/2"
+          />
+        ) : (
+          // Dibujo provisorio, hasta que se cargue la foto desde el panel.
         <svg aria-hidden viewBox="0 0 200 220" className="absolute top-40 left-1/2 w-72 -translate-x-[38%] md:top-16 md:left-auto md:right-24 md:w-96 md:translate-x-0">
           <path d="M72 30 Q100 46 128 30 L158 44 Q172 52 176 80 L188 182 L162 186 L146 104 L146 194 L54 194 L54 104 L38 186 L12 182 L24 80 Q28 52 42 44 Z" fill="#F8CF2C" />
           <g stroke="#1B2A41" strokeOpacity="0.35" strokeWidth="2" fill="none" strokeLinecap="round">
             <path d="M65 33 Q100 64 135 33M54 180 H146M14 168 L40 173M186 168 L160 173M54 104 L52 82M146 104 L148 82" />
           </g>
         </svg>
+        )}
         <Link href="/ropa" className={`${estilos.principal} relative z-10 self-start`}>Ver toda la ropa</Link>
       </section>
 

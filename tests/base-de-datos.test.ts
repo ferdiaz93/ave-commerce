@@ -216,3 +216,44 @@ describe("pedidos de la tienda", () => {
     expect(await como("service_role", `select id from pedido_items where pedido_id = '${ID}'`)).toHaveLength(2);
   });
 });
+
+describe("panel de pedidos y ajustes", () => {
+  it("no deja cambiar el total ni los datos del cliente", async () => {
+    await expect(como("authenticated", "update pedidos set total = 1", ADMIN)).rejects.toThrow(/permission denied/);
+    await expect(como("authenticated", "update pedidos set devuelto = 1", ADMIN)).rejects.toThrow(/permission denied/);
+    expect((await como("authenticated", "update pedidos set numero_seguimiento = 'A1' returning id", ADMIN)).length).toBeGreaterThan(0);
+    expect(await como("authenticated", "update pedidos set numero_seguimiento = 'A2' returning id", OTRA)).toHaveLength(0);
+  });
+  it("el resumen cuenta las ventas del mes, sin cancelados ni devoluciones", async () => {
+    await db.transaction(async (tx) => {
+      await tx.exec(`
+        delete from public.pedidos;
+        insert into public.pedidos (estado, medio_pago, cliente_nombre, cliente_celular, cliente_email, total, devuelto, pagado_en) values
+          ('pagado', 'mercado_pago', 'a', '1', 'a', 1000, 0, now()),
+          ('entregado', 'mercado_pago', 'a', '1', 'a', 1000, 300, now()),
+          ('entregado', 'mercado_pago', 'a', '1', 'a', 1000, 1000, now()),
+          ('cancelado', 'transferencia', 'a', '1', 'a', 1000, 0, now()),
+          ('entregado', 'transferencia', 'a', '1', 'a', 1000, 0, now() - interval '40 days'),
+          ('esperando_pago', 'transferencia', 'a', '1', 'a', 1000, 0, null),
+          ('esperando_pago', 'mercado_pago', 'a', '1', 'a', 1000, 0, null);
+        select set_config('test.uid', '${ADMIN}', true); set local role authenticated;`);
+      const leer = async () => (await tx.query("select ventas::int, vendidos::int, para_entregar::int, transferencias::int from resumen_pedidos()")).rows[0];
+      expect(await leer()).toEqual({ ventas: 1700, vendidos: 2, para_entregar: 1, transferencias: 1 });
+      await tx.query("select set_config('test.uid', $1, true)", [OTRA]);
+      expect(await leer()).toEqual({ ventas: 0, vendidos: 0, para_entregar: 0, transferencias: 0 });
+      await tx.rollback();
+    });
+  });
+  it("el banner es público, pero el alias no", async () => {
+    expect(await como("anon", "select banner_titulo, banner_foto from configuracion")).toHaveLength(1);
+    await expect(como("anon", "select transferencia_alias from configuracion")).rejects.toThrow(/permission denied/);
+    await expect(como("anon", "update configuracion set banner_titulo = 'x'")).rejects.toThrow(/permission denied/);
+    await expect(como("anon", "select * from resumen_pedidos()")).rejects.toThrow(/permission denied/);
+    expect(await como("authenticated", "select id from configuracion", OTRA)).toHaveLength(0);
+    expect(await como("authenticated", "update configuracion set banner_titulo = 'x' returning id", OTRA)).toHaveLength(0);
+  });
+  it("la administradora cambia los ajustes, que son una sola fila", async () => {
+    expect(await como("authenticated", "update configuracion set transferencia_alias = 'ave.ropa' returning id", ADMIN)).toHaveLength(1);
+    await expect(db.query("insert into configuracion default values")).rejects.toThrow(/duplicate key/);
+  });
+});

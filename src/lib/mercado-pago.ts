@@ -10,6 +10,7 @@ const API = process.env.MERCADO_PAGO_API || "https://api.mercadopago.com";
 export type Orden = {
   id: string; status: string; status_detail: string; external_reference: string;
   total_amount: string; total_paid_amount?: string; currency?: string; checkout_url?: string;
+  transactions?: { refunds?: { amount: string; status: string }[] };
 };
 
 export const mercadoPagoListo = () => Boolean(process.env.MERCADO_PAGO_ACCESS_TOKEN);
@@ -47,6 +48,23 @@ export async function traerOrden(id: string) {
   if (r.status === 404 || r.status === 400) return null;
   if (!r.ok) throw new Error(`Mercado Pago respondió ${r.status} al consultar un pago.`);
   return (await r.json()) as Orden;
+}
+
+/** Anula el link de pago. Devuelve cómo quedó el pago, que puede haberse hecho justo antes. */
+export async function cancelarOrden(id: string) {
+  const r = await fetch(`${API}/v1/orders/${id}/cancel`, {
+    method: "POST", cache: "no-store", headers: { ...permiso(), "content-type": "application/json", "x-idempotency-key": randomUUID() },
+  });
+  if (r.ok) return (await r.json()) as Orden;
+  return traerOrden(id);
+}
+
+/** Lo que volvió al cliente, en pesos, por devolución o contracargo. Null si no se puede saber. */
+export function montoDevuelto(o: Orden, total: number) {
+  if (o.status === "refunded" || o.status === "charged_back" || o.status_detail === "refunded") return total;
+  if (o.status_detail !== "partially_refunded") return o.status === "processed" ? 0 : null;
+  const suma = (o.transactions?.refunds ?? []).filter((r) => r.status === "processed").reduce((t, r) => t + Number(r.amount), 0);
+  return suma > 0 ? Math.min(Math.round(suma), total) : null;
 }
 
 /** Acreditado por completo, en pesos y por el total del pedido. */

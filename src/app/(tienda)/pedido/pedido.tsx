@@ -13,7 +13,7 @@ const CONSULTAS = 8;
 
 function mensaje(p: VistaPedido, confirmando: boolean, volvioDePagar: boolean): [titulo: string, detalle: string] {
   if (p.estado === "pagado") return ["¡Gracias por tu compra!", "Recibimos tu pago. Te escribimos por WhatsApp para coordinar la entrega."];
-  if (p.estado === "enviado") return ["Tu pedido está en camino", "Si tenés alguna duda con la entrega, escribinos."];
+  if (p.estado === "enviado") return ["Tu pedido está en camino", `${p.seguimiento ? `Número de seguimiento: ${p.seguimiento}. ` : ""}Si tenés alguna duda con la entrega, escribinos.`];
   if (p.estado === "entregado") return ["Tu pedido ya fue entregado", "Si algo no quedó bien, escribinos."];
   if (p.estado === "cancelado") return ["Este pedido está cancelado", "Si no lo esperabas, escribinos."];
   if (p.medio === "transferencia") return ["Falta la transferencia", "Tu pedido ya está guardado. Transferí el total y mandanos el comprobante."];

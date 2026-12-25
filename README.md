@@ -19,7 +19,7 @@ Tienda online de ropa con panel de administración. El contexto y las decisiones
 7. En `NEXT_PUBLIC_WHATSAPP` va el número de la tienda, solo dígitos: 549, característica y número. Sin esto no aparecen los botones de WhatsApp.
 8. Para vender hacen falta la clave secreta de Supabase (Project Settings > API Keys) y al menos un medio de pago:
    - **Mercado Pago:** seguí la guía de [docs/mercado-pago.md](docs/mercado-pago.md).
-   - **Transferencia:** completá `TRANSFERENCIA_ALIAS`.
+   - **Transferencia:** cargá el alias en el panel, en Ajustes. `TRANSFERENCIA_ALIAS` sirve solo como valor inicial.
 9. Para recibir un email por cada pedido hace falta una cuenta en Mailgun. En Send > Domains, entrá al dominio *sandbox*, agregá tu email en "Authorized recipients" y confirmalo desde el email que te llega. Después completá `MAILGUN_API_KEY`, `MAILGUN_DOMINIO` y `AVISOS_EMAIL`.
 10. `npm run dev` y entrá a http://localhost:3000/panel
 

@@ -1,7 +1,8 @@
 import { calcularCarrito } from "@/lib/carrito";
+import { mediosDePago } from "@/lib/configuracion";
 import { demasiadosIntentos } from "@/lib/limite";
 import { revisarPedido } from "@/lib/pedido";
-import { avisar, guardarPedido, linkDePago, mediosDePago } from "@/lib/pedidos";
+import { avisar, guardarPedido, linkDePago } from "@/lib/pedidos";
 import { mostrarPrecio } from "@/lib/precios";
 import { leerTiendaAhora, paraCarrito } from "@/lib/tienda";
 
@@ -10,7 +11,7 @@ export async function POST(request: Request) {
   if ("error" in r) return Response.json(r, { status: 400 });
   if (await demasiadosIntentos(request))
     return Response.json({ error: "Hiciste muchos intentos seguidos. Esperá un minuto y probá de nuevo." }, { status: 429 });
-  if (!mediosDePago().includes(r.pedido.medio))
+  if (!(await mediosDePago()).includes(r.pedido.medio))
     return Response.json({ error: "Ese medio de pago no está disponible. Elegí otro." }, { status: 400 });
 
   // El precio y los talles que valen son los de este momento.

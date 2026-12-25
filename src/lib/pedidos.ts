@@ -1,43 +1,24 @@
 import "server-only";
 import type { calcularCarrito } from "./carrito";
+import { datosTransferencia } from "./configuracion";
 import { emailsListos, mandarEmails } from "./emails";
-import { crearOrden, estadoDePago, mercadoPagoListo, pagoCompleto, sePuedePagar, traerOrden, type Orden } from "./mercado-pago";
+import { crearOrden, estadoDePago, montoDevuelto, pagoCompleto, sePuedePagar, traerOrden, type Orden } from "./mercado-pago";
 import { esId, type EstadoPedido, type ItemPedido, type MedioPago, type PedidoNuevo, type VistaPedido } from "./pedido";
-import { entornoSupabase } from "./supabase/entorno";
-import { datosTransferencia } from "./transferencia";
+import { base } from "./supabase/servicio";
 
 export type Pedido = {
   id: string; numero: number; estado: EstadoPedido; medio_pago: MedioPago; total: number;
   cliente_nombre: string; cliente_celular: string; cliente_email: string;
   mercado_pago_id: string | null; mercado_pago_url: string | null; avisado_en: string | null;
+  pagado_en: string | null; devuelto: number; numero_seguimiento: string | null;
   items: ItemPedido[];
 };
-
-export function mediosDePago(): MedioPago[] {
-  const medios: MedioPago[] = [];
-  if (mercadoPagoListo()) medios.push("mercado_pago");
-  if (datosTransferencia()) medios.push("transferencia");
-  return medios;
-}
-
-/** Consulta con la clave secreta, que se saltea los permisos: usar solo desde el servidor. */
-async function base(metodo: "GET" | "POST" | "PATCH", ruta: string, cuerpo?: unknown, devolver: "minimal" | "representation" = "minimal") {
-  const clave = process.env.SUPABASE_SECRET_KEY;
-  if (!clave) throw new Error("Falta SUPABASE_SECRET_KEY.");
-  const r = await fetch(`${entornoSupabase().url.replace(/\/$/, "")}/rest/v1/${ruta}`, {
-    method: metodo,
-    cache: "no-store",
-    headers: { apikey: clave, "content-type": "application/json", prefer: `return=${devolver}` },
-    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
-  });
-  if (!r.ok) throw new Error(`La base respondió ${r.status}: ${(await r.text()).slice(0, 300)}`);
-  return r;
-}
 
 export async function traerPedido(id: string): Promise<Pedido | null> {
   const consulta = new URLSearchParams({
     select:
       "id,numero,estado,medio_pago,total,cliente_nombre,cliente_celular,cliente_email,mercado_pago_id,mercado_pago_url,avisado_en," +
+      "pagado_en,devuelto,numero_seguimiento," +
       "pedido_items(producto_nombre,talle,color,precio_unitario,cantidad,lista_precios)",
     id: `eq.${id}`,
   });
@@ -70,27 +51,38 @@ export async function avisar(p: Pedido) {
   const r = await base("PATCH", `pedidos?id=eq.${p.id}&avisado_en=is.null&select=id`, { avisado_en: new Date().toISOString() }, "representation");
   if (!((await r.json()) as unknown[]).length) return;
   try {
-    await mandarEmails(p);
+    await mandarEmails(p, p.medio_pago === "transferencia" ? await datosTransferencia() : null);
   } catch (e) {
     await base("PATCH", `pedidos?id=eq.${p.id}`, { avisado_en: null });
     throw e;
   }
 }
 
-/** Marca el pedido como pagado si Mercado Pago acreditó el total. Repetirlo no cambia nada. */
+/**
+ * Lleva al pedido lo que dice Mercado Pago: pago acreditado por el total o
+ * plata devuelta. Repetirlo no cambia nada.
+ */
 export async function registrarPago(orden: Orden) {
   if (!esId(orden.external_reference)) return null;
   let pedido = await traerPedido(orden.external_reference);
   if (!pedido || pedido.medio_pago !== "mercado_pago") return null;
-  if (orden.status === "processed" && pedido.estado === "esperando_pago") {
+  // Un pedido cancelado sin pagar también cuenta: si la plata entró, hay que atenderlo.
+  if (orden.status === "processed" && !pedido.pagado_en && ["esperando_pago", "cancelado"].includes(pedido.estado)) {
     if (pagoCompleto(orden, pedido.total)) {
-      await base("PATCH", `pedidos?id=eq.${pedido.id}&estado=eq.esperando_pago`, {
+      await base("PATCH", `pedidos?id=eq.${pedido.id}&pagado_en=is.null&estado=in.(esperando_pago,cancelado)`, {
         estado: "pagado", mercado_pago_id: orden.id, pagado_en: new Date().toISOString(),
       });
       pedido = (await traerPedido(pedido.id))!;
     } else {
       console.error(`El pago ${orden.id} no coincide con el pedido ${pedido.numero}: ${orden.status_detail}, ${orden.total_paid_amount} de ${pedido.total}.`);
     }
+  }
+  const devuelto = montoDevuelto(orden, pedido.total);
+  if (pedido.pagado_en && pedido.mercado_pago_id === orden.id && devuelto !== null && devuelto !== pedido.devuelto) {
+    await base("PATCH", `pedidos?id=eq.${pedido.id}`, { devuelto });
+    // Si se devolvió todo antes de entregarlo, ya no hay nada que preparar.
+    if (devuelto === pedido.total) await base("PATCH", `pedidos?id=eq.${pedido.id}&estado=eq.pagado`, { estado: "cancelado" });
+    pedido = (await traerPedido(pedido.id))!;
   }
   return pedido;
 }
@@ -126,8 +118,10 @@ export async function verPedido(id: string): Promise<VistaPedido | null> {
     // El pedido se muestra igual; el aviso de Mercado Pago o la próxima visita lo reintentan.
     console.error(e);
   }
+  const esperaTransferencia = pedido.medio_pago === "transferencia" && pedido.estado === "esperando_pago";
   return {
     numero: pedido.numero, estado: pedido.estado, medio: pedido.medio_pago, total: pedido.total, items: pedido.items, pago,
-    transferencia: pedido.medio_pago === "transferencia" && pedido.estado === "esperando_pago" ? datosTransferencia() : null,
+    seguimiento: pedido.estado === "enviado" ? pedido.numero_seguimiento : null,
+    transferencia: esperaTransferencia ? await datosTransferencia() : null,
   };
 }
