@@ -1,1 +1,32 @@
 # ave-commerce
+
+Tienda online de ropa con panel de administración. El contexto y las decisiones están en [CLAUDE.md](CLAUDE.md).
+
+## Primera vez
+
+1. `npm install`
+2. Creá un proyecto en Supabase. Copiá `.env.example` a `.env.local` y completá la URL y la clave *publishable* (botón **Connect**).
+3. Creá las tablas: `npx supabase login`, `npx supabase link` y `npx supabase db push --remote`.
+4. En Supabase, en la configuración de Authentication, desactivá el registro de usuarios nuevos.
+5. En Authentication > Users, creá la usuaria con email y contraseña. Después, en el SQL Editor, dale acceso al panel:
+
+   ```sql
+   insert into public.administradoras (user_id)
+   select id from auth.users where email = 'EMAIL_DE_LA_USUARIA';
+   ```
+
+6. `npm run dev` y entrá a http://localhost:3000/panel
+
+Para cargar los productos de ejemplo, pegá `supabase/seed.sql` en el SQL Editor. No lo uses en la tienda real.
+
+## Comandos
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Desarrollo local |
+| `npm test` | Prueba las tablas y los permisos en un Postgres en memoria |
+| `npm run lint` / `npm run typecheck` | Revisa el código |
+| `npm run preview` | Compila y corre en el motor de Cloudflare, en tu máquina |
+| `npm run deploy` | Publica en Cloudflare (antes, `npx wrangler login`) |
+
+Las variables `NEXT_PUBLIC_*` se incorporan al compilar: si cambian, hay que volver a publicar.

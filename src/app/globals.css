@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+/* Colores y tipografía del diseño en Figma. */
+@theme inline {
+  --color-blanco: #ffffff;
+  --color-tinta: #1b2a41;
+  --color-tinta-suave: #56637a;
+  --color-celeste: #bfd9e8;
+  --color-niebla: #edf2f6;
+  --color-benteveo: #f8cf2c;
+  --color-linea: #cbd5df;
+  --font-sans: var(--font-familjen), system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-blanco);
+  color: var(--color-tinta);
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-tinta);
+  outline-offset: 3px;
+}

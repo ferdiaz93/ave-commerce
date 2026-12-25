@@ -1,0 +1,89 @@
+# Tienda online de ropa (reemplazo de Tiendanube)
+
+Respondé siempre en español.
+
+@AGENTS.md
+
+## Decisiones tomadas (diciembre 2026)
+
+Si contradicen algo de más abajo, vale lo de esta sección.
+
+- **Stock:** por ahora no se manejan cantidades. Cada combinación de talle y color se marca a mano como disponible o no.
+- **Precios:** cada producto tiene precio minorista y mayorista, iguales para todos sus talles y colores. La oferta aplica solo al minorista.
+- **Regla mayorista:** falta confirmarla con la dueña. El diseño usa "desde 6 prendas" como ejemplo.
+- **Envíos:** todavía no se manejan; la entrega se coordina por WhatsApp.
+- **Dominio y facturación:** más adelante.
+- **Cuentas:** Supabase y Cloudinary a nombre de Fernando. Mercado Pago también, solo para pruebas; antes de vender hay que pasarlo a la cuenta de la dueña.
+- **Hosting:** Cloudflare Workers con OpenNext. Sitio de prueba: https://ave-commerce.ave-commerce.workers.dev
+- **CPU en Cloudflare:** el plan Free limita a 10 ms por pedido. Medido el 24/12/2026: una página fija servida desde caché usa 2–6 ms; una generada en cada visita, 14–29 ms. Por eso la tienda pública tiene que salir de caché. Si no alcanza, el plan pago cuesta unos USD 5 por mes.
+- **Caché:** `open-next.config.ts` usa un caché de solo lectura. En la fase 3, para que los cambios de precio se vean sin publicar de nuevo, hay que pasar a R2 o KV.
+- **Supabase:** proyecto en São Paulo (`sa-east-1`).
+- **Diseño:** https://www.figma.com/design/LuY0jXcmAKHxmangnrPFdA/ave-store (marca "ave", textos y fotos provisorios).
+
+## Contexto del proyecto
+
+Proyecto freelance para una amiga que vende ropa en Tiendanube (plan Impulso, ~$79.000 ARS/mes, unos USD 53).
+Problemas a resolver:
+1. El panel de Tiendanube le resulta confuso: necesita un panel MUY simple para cargar productos, cambiar precios y gestionar pedidos.
+2. Bajar costos: el costo fijo de infraestructura debe quedar en USD 0–5/mes al arrancar (planes gratuitos).
+
+Supuestos:
+- Una sola administradora (la dueña). Los clientes compran sin crear cuenta.
+- La mayoría de las compras son desde el celular: mobile first y carga rápida.
+- Todo lo que no sea imprescindible para vender queda para la fase 2.
+
+## Stack
+
+- Next.js (App Router) + TypeScript, deploy en Cloudflare (gratis, uso comercial OK) o Vercel Pro más adelante.
+- Supabase (plan Free): Postgres + Auth para el login del panel.
+  - Free: 500 MB DB, 1 GB archivos (máx. 50 MB por archivo), 5 GB transferencia, sin backups automáticos, pausa tras 1 semana sin uso.
+  - Por eso: las fotos y videos NO van a Supabase Storage, y hay que armar un backup diario propio (pg_dump desde GitHub Actions).
+- Cloudinary (plan gratis) para fotos y videos: optimización y CDN.
+- Resend o similar (plan gratis) para emails de pedidos.
+- Mercado Pago Checkout Pro para pagos, con webhook de confirmación. También pago por transferencia.
+- Dominio .com.ar (NIC Argentina).
+
+## Alcance del MVP
+
+### Tienda pública
+- Inicio: banner editable y productos destacados.
+- Catálogo por categoría, filtro por talle, orden por precio.
+- Ficha de producto: galería de fotos, video opcional, selector talle/color que solo muestra combinaciones con stock, guía de talles.
+- Carrito guardado en el navegador, sin login.
+- Checkout: datos de contacto, envío (retiro o tarifa fija por zona), pago con Mercado Pago Checkout Pro o transferencia.
+- Confirmación: página de gracias + email con resumen del pedido.
+- Páginas fijas: cómo comprar, envíos, cambios, contacto, botón de WhatsApp.
+- SEO básico: títulos, descripciones, Open Graph, sitemap.
+
+### Panel de administración
+Regla de diseño: cada tarea común se resuelve en una sola pantalla, sin menús anidados ni términos técnicos.
+- Login con email solo para la dueña.
+- Productos: nombre, descripción, precio, precio de oferta, categoría; subir fotos arrastrando (compresión automática) y video opcional; interruptor mostrar/ocultar.
+- Grilla talle × color con stock por combinación.
+- Precios en bloque: subir un % a toda la tienda o a una categoría.
+- Pedidos: estados (pendiente de pago, pagado, enviado, entregado, cancelado), detalle, cambio de estado, número de seguimiento.
+- Stock automático: se descuenta cuando Mercado Pago confirma el pago (webhook); en transferencias, cuando ella marca el pedido como pagado.
+- Email a la dueña por cada pedido nuevo.
+- Configuración: zonas y tarifas de envío, datos para transferencia, banner del inicio.
+- Resumen: ventas del mes y pedidos pendientes de enviar.
+
+### Fuera del MVP (fase 2)
+Cupones, cotización automática con Correo Argentino/Andreani, cuentas de cliente, fotos por color, carritos abandonados, facturación electrónica ARCA, catálogo de Instagram/Facebook, analytics y píxel de Meta.
+
+## Plan de trabajo (100–125 h)
+
+1. Base del proyecto (8–12 h): repo, modelo de datos (productos, variantes, pedidos), login del panel, deploy inicial.
+2. Panel de productos (25–30 h): alta/edición, fotos y video, grilla de talles y colores, precios en bloque.
+3. Tienda pública (25–30 h): inicio, catálogo, ficha, carrito, páginas fijas, SEO.
+4. Checkout y pagos (15–20 h): Checkout Pro, webhook, descuento de stock, transferencia, emails.
+5. Panel de pedidos y configuración (12–15 h): estados, seguimiento, zonas de envío, resumen.
+6. Migración y lanzamiento (10–13 h): importar el catálogo exportado de Tiendanube (CSV), dominio, pruebas de compra reales, backups.
+7. Capacitación (5 h): sesión con ella y guía corta de uso.
+
+Tiendanube sigue activo hasta que la tienda nueva pase pruebas de compra reales; recién ahí se apunta el dominio.
+
+## Forma de trabajar
+
+- Avanzar por las fases en orden; antes de cada fase, proponer el plan y esperar mi OK.
+- Priorizar simplicidad y bajo costo sobre features.
+- Nunca subir credenciales al repo: usar variables de entorno (.env.local, .env.example sin valores reales).
