@@ -110,9 +110,9 @@ describe("guardar_producto", () => {
       expect((await tx.query("select slug from productos where id = $1", [id])).rows).toEqual([{ slug: "buzo-zorzal-2" }]);
       const antes = (await tx.query<{ id: string }>("select id from variantes where producto_id = $1 and talle = 'M'", [id])).rows;
 
-      const extras = "select minimo_mayorista, destacado from productos where id = $1";
-      expect((await tx.query(extras, [id])).rows).toEqual([{ minimo_mayorista: 6, destacado: false }]);
-      await tx.query(`select guardar_producto('${id}', ${literal({ ...NUEVO, minimo_mayorista: 12, destacado: true })})`);
+      const extras = "select minimo_mayorista, destacado, peso_gramos from productos where id = $1";
+      expect((await tx.query(extras, [id])).rows).toEqual([{ minimo_mayorista: 6, destacado: false, peso_gramos: null }]);
+      await tx.query(`select guardar_producto('${id}', ${literal({ ...NUEVO, minimo_mayorista: 12, destacado: true, peso_gramos: 450 })})`);
 
       const editado = {
         ...NUEVO, nombre: "Otro", slug: "otro",
@@ -121,7 +121,10 @@ describe("guardar_producto", () => {
       };
       await tx.query(`select guardar_producto('${id}', ${literal(editado)})`);
       // Si no se mandan, se conservan.
-      expect((await tx.query(extras, [id])).rows).toEqual([{ minimo_mayorista: 12, destacado: true }]);
+      expect((await tx.query(extras, [id])).rows).toEqual([{ minimo_mayorista: 12, destacado: true, peso_gramos: 450 }]);
+      // Mandarlo vacío sí lo borra: vuelve a valer el de la categoría.
+      await tx.query(`select guardar_producto('${id}', ${literal({ ...editado, peso_gramos: null })})`);
+      expect((await tx.query(extras, [id])).rows).toMatchObject([{ peso_gramos: null }]);
       expect((await tx.query("select nombre, slug from productos where id = $1", [id])).rows).toEqual([{ nombre: "Otro", slug: "buzo-zorzal-2" }]);
       expect((await tx.query("select id, disponible from variantes where producto_id = $1", [id])).rows).toEqual([{ id: antes[0].id, disponible: true }]);
       expect((await tx.query("select cloudinary_id from producto_medios where producto_id = $1 order by orden", [id])).rows).toEqual([{ cloudinary_id: "b" }, { cloudinary_id: "c" }]);
@@ -217,6 +220,35 @@ describe("pedidos de la tienda", () => {
   });
 });
 
+describe("envío en el pedido", () => {
+  const pedido = (n: number, mas: object) => `select guardar_pedido(${literal({
+    id: `20000000-0000-4000-8000-00000000000${n}`, medio_pago: "mercado_pago", cliente_nombre: "Ana", cliente_celular: "1155550134", cliente_email: "ana@ejemplo.com",
+    items: [{ producto_id: null, producto_nombre: "Buzo", talle: "M", color: "Azul", precio_unitario: 1000, cantidad: 2, lista_precios: "minorista" }], ...mas,
+  })})`;
+  const leer = async (n: number) =>
+    (await db.query("select entrega, envio, total, destino from pedidos where id = $1", [`20000000-0000-4000-8000-00000000000${n}`])).rows[0];
+  it("sin datos de entrega queda para coordinar, sin costo", async () => {
+    await como("service_role", pedido(1, {}));
+    await como("service_role", pedido(2, { entrega: "retiro", destino: null }));
+    expect(await leer(1)).toEqual({ entrega: "coordinar", envio: 0, total: 2000, destino: null });
+    expect(await leer(2)).toMatchObject({ entrega: "retiro", total: 2000 });
+  });
+  it("suma el envío al total", async () => {
+    await como("service_role", pedido(3, { entrega: "domicilio", envio: 500, destino: { calle: "a" } }));
+    expect(await leer(3)).toEqual({ entrega: "domicilio", envio: 500, total: 2500, destino: { calle: "a" } });
+  });
+  it.each([
+    [{ entrega: "domicilio", envio: 500 }, /destino_segun_entrega/], [{ entrega: "retiro", envio: 500 }, /envio_segun_entrega/],
+    [{ entrega: "domicilio", envio: -1, destino: { calle: "a" } }, /check constraint/], [{ entrega: "paloma" }, /check constraint/],
+  ])("rechaza %j", async (mas, motivo) => {
+    await expect(como("service_role", pedido(4, mas))).rejects.toThrow(motivo);
+  });
+  it("el panel no puede cambiar el costo ni la dirección", async () => {
+    await expect(como("authenticated", "update pedidos set envio = 0", ADMIN)).rejects.toThrow(/permission denied/);
+    await expect(como("authenticated", "update pedidos set destino = null", ADMIN)).rejects.toThrow(/permission denied/);
+  });
+});
+
 describe("panel de pedidos y ajustes", () => {
   it("no deja cambiar el total ni los datos del cliente", async () => {
     await expect(como("authenticated", "update pedidos set total = 1", ADMIN)).rejects.toThrow(/permission denied/);
@@ -243,6 +275,34 @@ describe("panel de pedidos y ajustes", () => {
       expect(await leer()).toEqual({ ventas: 0, vendidos: 0, para_entregar: 0, transferencias: 0 });
       await tx.rollback();
     });
+  });
+  it("el resumen separa los envíos y no cuenta dos veces lo devuelto", async () => {
+    await db.transaction(async (tx) => {
+      const destino = `'{"calle":"a"}'`;
+      await tx.exec(`
+        delete from public.pedidos;
+        insert into public.pedidos (estado, medio_pago, cliente_nombre, cliente_celular, cliente_email, total, envio, entrega, destino, devuelto, pagado_en) values
+          ('pagado', 'mercado_pago', 'a', '1', 'a', 1000, 200, 'domicilio', ${destino}, 0, now()),
+          ('enviado', 'mercado_pago', 'a', '1', 'a', 1000, 200, 'sucursal', ${destino}, 900, now()),
+          ('entregado', 'mercado_pago', 'a', '1', 'a', 1000, 200, 'domicilio', ${destino}, 1000, now());
+        select set_config('test.uid', '${ADMIN}', true); set local role authenticated;`);
+      expect((await tx.query("select ventas::int, envios::int, vendidos::int from resumen_pedidos()")).rows).toEqual([{ ventas: 800, envios: 300, vendidos: 2 }]);
+      await tx.rollback();
+    });
+  });
+  it("guarda juntos los datos de envío y los pesos, solo la administradora", async () => {
+    const [{ id }] = (await db.query<{ id: string }>("select id from categorias where slug = 'buzos'")).rows;
+    const paquetes = [{ nombre: "Bolsa", largo: 30, ancho: 20, alto: 10, hasta: 1000 }];
+    const guardar = (mas = {}) => `select guardar_envios(${literal({ origen: "1425", paquetes, pesos: [{ id, peso: 500 }], ...mas })})`;
+    await como("authenticated", guardar(), ADMIN);
+    expect((await db.query("select envio_origen, paquetes from configuracion")).rows).toEqual([{ envio_origen: "1425", paquetes }]);
+    expect((await db.query("select peso_gramos from categorias order by slug")).rows).toEqual([500, null, null, null].map((peso_gramos) => ({ peso_gramos })));
+    // Si algo está mal, no se guarda nada.
+    await expect(como("authenticated", guardar({ origen: "5000", pesos: [{ id, peso: 0 }] }), ADMIN)).rejects.toThrow(/check constraint/);
+    expect((await db.query("select envio_origen from configuracion")).rows).toEqual([{ envio_origen: "1425" }]);
+    await expect(como("authenticated", guardar(), OTRA)).rejects.toThrow(/Sin permiso/);
+    await expect(como("anon", guardar())).rejects.toThrow(/permission denied/);
+    await expect(como("anon", "select paquetes from configuracion")).rejects.toThrow(/permission denied/);
   });
   it("el banner es público, pero el alias no", async () => {
     expect(await como("anon", "select banner_titulo, banner_foto from configuracion")).toHaveLength(1);

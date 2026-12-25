@@ -13,6 +13,8 @@ export type ItemPedido = {
 /** Lo que ve quien tiene el link del pedido. No incluye los datos de contacto. */
 export type VistaPedido = {
   numero: number; estado: EstadoPedido; medio: MedioPago; total: number; items: ItemPedido[];
+  /** Lo que se cobró por el envío, incluido en el total. */
+  envio: number;
   pago: EstadoPago | null;
   seguimiento: string | null;
   transferencia: { alias: string; titular: string | null } | null;

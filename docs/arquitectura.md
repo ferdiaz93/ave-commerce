@@ -28,7 +28,7 @@ Es una sola aplicación de Next.js (App Router, TypeScript, Tailwind) que corre 
 
 Dentro de `src/lib` hay dos clases de archivos:
 
-- **Reglas sin claves** (`carrito`, `pedido`, `precios`, `producto`, `ajustes`): las usan el navegador y el servidor, así las dos partes calculan igual.
+- **Reglas sin claves** (`carrito`, `pedido`, `precios`, `producto`, `envio`, `ajustes`): las usan el navegador y el servidor, así las dos partes calculan igual.
 - **Solo servidor**, marcados con `server-only` (`pedidos`, `mercado-pago`, `emails`, `cloudinary`, `configuracion`, `tienda`, `sesion`, `limite`, y `servidor` y `servicio` dentro de `supabase`): si uno se importa por error desde el navegador, la compilación falla.
 
 ## Base de datos
@@ -36,17 +36,17 @@ Dentro de `src/lib` hay dos clases de archivos:
 | Tabla | Qué guarda |
 | --- | --- |
 | `administradoras` | Quién puede entrar al panel |
-| `categorias` | Categorías y su orden |
+| `categorias` | Categorías, su orden y el peso de una prenda |
 | `productos` | Nombre, precios, mínimo por mayor, visible y destacado |
 | `variantes` | Cada talle y color, y si está disponible |
 | `producto_medios` | Fotos y videos, con su orden |
-| `pedidos` | Cliente, total, estado, medio de pago y monto devuelto |
+| `pedidos` | Cliente, total, estado, medio de pago, entrega, costo de envío y monto devuelto |
 | `pedido_items` | Las prendas, con el nombre y precio del momento de la compra |
-| `configuracion` | Una sola fila: datos de transferencia y del inicio |
+| `configuracion` | Una sola fila: datos de transferencia, del inicio y de envío |
 
 Los importes están en pesos enteros, sin centavos.
 
-Las operaciones que tocan varias tablas son funciones de la base, para que se guarde todo o nada: `guardar_producto`, `ajustar_precios` y `guardar_pedido`. `resumen_pedidos` calcula los números del inicio del panel.
+Las operaciones que tocan varias tablas son funciones de la base, para que se guarde todo o nada: `guardar_producto`, `ajustar_precios`, `guardar_envios` y `guardar_pedido`. `resumen_pedidos` calcula los números del inicio del panel.
 
 ### Permisos
 

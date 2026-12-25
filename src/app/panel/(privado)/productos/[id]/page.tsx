@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Editar producto" };
 type Registro = {
   nombre: string; descripcion: string; categoria_id: string | null; visible: boolean;
   precio_minorista: number; precio_mayorista: number; precio_oferta: number | null;
-  minimo_mayorista: number; destacado: boolean;
+  minimo_mayorista: number; destacado: boolean; peso_gramos: number | null;
   variantes: { talle: string; color: string; color_hex: string | null; disponible: boolean; orden: number }[];
   producto_medios: { cloudinary_id: string; tipo: Medio["tipo"]; orden: number }[];
 };
@@ -23,7 +23,7 @@ export default async function PaginaEditar({ params }: { params: Promise<{ id: s
     supabase.from("categorias").select("id,nombre,slug").order("orden"),
     supabase
       .from("productos")
-      .select("nombre,descripcion,categoria_id,visible,precio_minorista,precio_mayorista,precio_oferta,minimo_mayorista,destacado,variantes(talle,color,color_hex,disponible,orden),producto_medios(cloudinary_id,tipo,orden)")
+      .select("nombre,descripcion,categoria_id,visible,precio_minorista,precio_mayorista,precio_oferta,minimo_mayorista,destacado,peso_gramos,variantes(talle,color,color_hex,disponible,orden),producto_medios(cloudinary_id,tipo,orden)")
       .eq("id", id)
       .maybeSingle(),
   ]);
@@ -44,7 +44,7 @@ export default async function PaginaEditar({ params }: { params: Promise<{ id: s
       inicial={{
         nombre: p.nombre, descripcion: p.descripcion, categoriaId: p.categoria_id ?? "",
         minorista: p.precio_minorista, mayorista: p.precio_mayorista, oferta: p.precio_oferta,
-        minimoMayorista: p.minimo_mayorista, visible: p.visible, destacado: p.destacado, talles, colores: [...colores.values()], noHay,
+        minimoMayorista: p.minimo_mayorista, peso: p.peso_gramos, visible: p.visible, destacado: p.destacado, talles, colores: [...colores.values()], noHay,
         medios: p.producto_medios.sort((a, b) => a.orden - b.orden).map(({ cloudinary_id, tipo }) => ({ cloudinary_id, tipo })),
       }}
     />

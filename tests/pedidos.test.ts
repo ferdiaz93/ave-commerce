@@ -1,13 +1,14 @@
 import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { armarEmails } from "../src/lib/emails";
-import { estadoDePago, firmaValida, montoDevuelto, pagoCompleto, sePuedePagar, type Orden } from "../src/lib/mercado-pago";
+import { crearOrden, estadoDePago, firmaValida, montoDevuelto, pagoCompleto, sePuedePagar, type Orden } from "../src/lib/mercado-pago";
 import { revisarAjustes } from "../src/lib/ajustes";
 import { elegirTransferencia } from "../src/lib/configuracion";
+import type { Destino } from "../src/lib/envio";
 import { celularWhatsapp, destino, revisarPedido, type EstadoPedido, type Paso } from "../src/lib/pedido";
 
 vi.mock("server-only", () => ({}));
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 const ID = "10000000-0000-4000-8000-000000000001";
 
@@ -69,10 +70,23 @@ describe("pago acreditado", () => {
   });
 });
 
+it("los renglones que ve Mercado Pago suman el total, con el envío incluido", async () => {
+  const mandar = vi.fn<typeof fetch>(async () => Response.json({ id: "ORD1", checkout_url: "https://ejemplo.com" }));
+  vi.stubGlobal("fetch", mandar);
+  const item = { producto_nombre: "Buzo", talle: "M", color: "Azul", precio_unitario: 1000, cantidad: 2, lista_precios: "minorista" as const };
+  for (const envio of [0, 500]) {
+    await crearOrden({ id: ID, numero: 1, total: 2000 + envio, envio, cliente_email: "a@ejemplo.com", items: [item] });
+    const cuerpo = JSON.parse(mandar.mock.lastCall![1]!.body as string) as { total_amount: string; items: { quantity: number; unit_price: string }[] };
+    expect(cuerpo.items).toHaveLength(envio ? 2 : 1);
+    expect(cuerpo.items.reduce((t, i) => t + i.quantity * Number(i.unit_price), 0)).toBe(Number(cuerpo.total_amount));
+  }
+});
+
 describe("emails", () => {
   const pedido = {
     id: ID, numero: 1001, medio_pago: "transferencia" as const, total: 163200,
     cliente_nombre: "Ana", cliente_celular: "1155550134", cliente_email: "ana@ejemplo.com",
+    entrega: "coordinar" as const, destino: null, envio: 0,
     items: [{ producto_nombre: "Buzo", talle: "M", color: "Azul", precio_unitario: 27200, cantidad: 6, lista_precios: "mayorista" as const }],
   };
   it("sin dominio propio solo le avisa a la tienda", () => {
@@ -87,6 +101,14 @@ describe("emails", () => {
     const { cliente } = armarEmails(pedido, { alias: "ave.ropa", titular: null });
     expect(cliente?.para).toBe("ana@ejemplo.com");
     expect(cliente?.lineas.join(" ")).toContain("alias ave.ropa");
+    expect(cliente?.lineas.join(" ")).not.toContain("Entrega:");
+  });
+  it("si hay envío, muestra el costo y la dirección", () => {
+    const destino: Destino = { calle: "San Martín", numero: "450", piso: "2 B", ciudad: "Rosario", provincia: "S", codigoPostal: "2000" };
+    const { tienda } = armarEmails({ ...pedido, entrega: "domicilio", destino, envio: 10841, total: 174041 }, null);
+    expect(tienda.lineas).toEqual(expect.arrayContaining([
+      "Envío: $10.841", "Total: $174.041", "Entrega: Envío a domicilio, San Martín 450, 2 B, 2000 Rosario, Santa Fe",
+    ]));
   });
 });
 

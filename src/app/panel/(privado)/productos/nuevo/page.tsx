@@ -15,7 +15,7 @@ export default async function PaginaNuevo() {
       id={null} titulo="Agregar producto" categorias={data as Categoria[]} fotosActivas={cloudinaryListo()}
       inicial={{
         nombre: "", descripcion: "", categoriaId: "", minorista: null, mayorista: null, oferta: null,
-        minimoMayorista: 6, visible: true, destacado: false, talles: ["S", "M", "L", "XL"], colores: [], noHay: [], medios: [],
+        minimoMayorista: 6, peso: null, visible: true, destacado: false, talles: ["S", "M", "L", "XL"], colores: [], noHay: [], medios: [],
       }}
     />
   );

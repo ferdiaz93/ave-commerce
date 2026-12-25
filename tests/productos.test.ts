@@ -5,7 +5,7 @@ import { claveVariante, crearSlug, datosParaGuardar, revisarProducto, type Datos
 
 const BASE: DatosProducto = {
   nombre: "Buzo Zorzal", descripcion: "", categoriaId: "00000000-0000-0000-0000-000000000001",
-  minorista: 38900, mayorista: 27200, oferta: null, minimoMayorista: 6, visible: true, destacado: false, talles: ["S", "M"],
+  minorista: 38900, mayorista: 27200, oferta: null, minimoMayorista: 6, peso: null, visible: true, destacado: false, talles: ["S", "M"],
   colores: [{ nombre: "Amarillo", hex: "#F8CF2C" }], noHay: [claveVariante("Amarillo", "M")], medios: [],
 };
 

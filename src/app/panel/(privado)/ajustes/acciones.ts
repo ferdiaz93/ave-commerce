@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { revisarAjustes, type Ajustes } from "@/lib/ajustes";
 import { borrarDeCloudinary, subidaValida } from "@/lib/cloudinary";
+import { revisarEnvios, type AjustesEnvio } from "@/lib/envio";
+import { esUuid } from "@/lib/producto";
 import { exigirAdmin } from "@/lib/sesion";
 
 const REINTENTAR = "No se pudo guardar. Revisá tu conexión y probá de nuevo.";
@@ -29,5 +31,19 @@ export async function guardarAjustes(datos: Ajustes): Promise<{ error: string | 
   // Los ajustes ya quedaron guardados: si falla el borrado, solo sobra un archivo.
   if (antes.banner_foto && antes.banner_foto !== foto?.cloudinary_id)
     await borrarDeCloudinary({ cloudinary_id: antes.banner_foto, tipo: "foto" }).catch(console.error);
+  return { error: null };
+}
+
+export async function guardarEnvios(datos: AjustesEnvio): Promise<{ error: string | null }> {
+  const { supabase } = await exigirAdmin();
+  const r = revisarEnvios(datos);
+  if ("error" in r) return r;
+  if (!r.ajustes.pesos.every((p) => esUuid(p.id))) return { error: REINTENTAR };
+  const { error } = await supabase.rpc("guardar_envios", { p_datos: { ...r.ajustes, origen: r.ajustes.origen || null } });
+  if (error) {
+    console.error("No se guardaron los datos de envío:", error);
+    return { error: REINTENTAR };
+  }
+  revalidatePath("/", "layout");
   return { error: null };
 }

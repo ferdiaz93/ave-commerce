@@ -16,7 +16,7 @@ export type Orden = {
 export const mercadoPagoListo = () => Boolean(process.env.MERCADO_PAGO_ACCESS_TOKEN);
 const permiso = () => ({ authorization: `Bearer ${process.env.MERCADO_PAGO_ACCESS_TOKEN}` });
 
-export async function crearOrden(p: { id: string; numero: number; total: number; cliente_email: string; items: ItemPedido[] }) {
+export async function crearOrden(p: { id: string; numero: number; total: number; envio: number; cliente_email: string; items: ItemPedido[] }) {
   const vuelta = `${URL_SITIO}/pedido?id=${p.id}`;
   const r = await fetch(`${API}/v1/orders`, {
     method: "POST",
@@ -29,9 +29,11 @@ export async function crearOrden(p: { id: string; numero: number; total: number;
       description: `Pedido ${p.numero}`,
       total_amount: `${p.total}.00`,
       payer: { email: p.cliente_email },
-      items: p.items.map((i) => ({
-        title: describirItem(i).slice(0, 256), quantity: i.cantidad, unit_price: `${i.precio_unitario}.00`,
-      })),
+      // El envío va como un renglón más, para que la suma coincida con el total.
+      items: [
+        ...p.items.map((i) => ({ title: describirItem(i).slice(0, 256), quantity: i.cantidad, unit_price: `${i.precio_unitario}.00` })),
+        ...(p.envio ? [{ title: "Envío", quantity: 1, unit_price: `${p.envio}.00` }] : []),
+      ],
       config: { online: { success_url: vuelta, failure_url: vuelta, pending_url: vuelta, auto_return: "all" } },
     }),
   });

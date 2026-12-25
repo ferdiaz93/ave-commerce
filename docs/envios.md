@@ -1,0 +1,86 @@
+# Cálculo de envío: plan
+
+Estado: elegida la API de MiCorreo. Etapa 1 programada; faltan las credenciales para la 2. Precios y manuales consultados el 25 de diciembre de 2026.
+
+## Objetivo
+
+Que el cliente vea cuánto cuesta el envío antes de pagar y lo pague junto con las prendas, sin que la dueña tenga que cotizar a mano.
+
+## De qué depende el precio
+
+En Correo Argentino (tarifas de lista de MiCorreo):
+
+- **Provincia de destino.** Hay tres zonas. Según las mediciones de Zenda, el origen no cambia el precio.
+- **Peso facturable.** Es el mayor entre el peso real y el volumétrico (largo × ancho × alto en cm ÷ 6000). Una caja grande y liviana paga como pesada.
+- **Domicilio o sucursal.** Hasta 1 kg, la sucursal sale cerca de un tercio menos.
+- **Clásico o Expreso.** 2 a 5 días hábiles contra 1 a 3.
+
+| Clásico, hasta 1 kg | Sucursal | Domicilio |
+| --- | --- | --- |
+| Zona 1: CABA, Buenos Aires, Córdoba, Entre Ríos, La Pampa, Santa Fe | $7.143 | $10.841 |
+| Zona 2: Catamarca, Chaco, Corrientes, Formosa, La Rioja, Mendoza, Misiones, Neuquén, Río Negro, San Juan, San Luis, Santiago del Estero, Tucumán | $7.860 | $11.808 |
+| Zona 3: Salta, Jujuy, Chubut, Santa Cruz, Tierra del Fuego | $8.210 | $11.894 |
+
+Precios vigentes desde el 1 de diciembre de 2026, medidos por un tercero. Entre septiembre y diciembre hubo tres subas, dos de ellas del 6 %: una tabla cargada a mano queda vieja enseguida.
+
+## Opciones
+
+| Opción | A favor | En contra |
+| --- | --- | --- |
+| **API de MiCorreo** (recomendada) | Precio al día, manual oficial, cuenta con DNI o CUIT, sin intermediario | Hay que pedirle las credenciales a Correo. Un solo correo |
+| **Envia.com** | Correo, Andreani, OCA y DPD con una sola conexión | Intermediario con saldo prepago. No publica el costo para Argentina |
+| **Andreani directo** | Buen servicio a domicilio | Terceros mencionan un mínimo de 250 a 300 envíos por mes para dar la API. Sin confirmar |
+| **Tabla propia por zona** | No depende de nadie | Hay que actualizarla con cada suba |
+
+La tabla propia queda como plan B, si las credenciales no llegan.
+
+## Qué cambia en la tienda
+
+- **Productos:** peso de cada prenda, con un peso por defecto por categoría para no cargarlo uno por uno.
+- **Paquetes:** dos o tres tamaños con medidas, y hasta qué peso se usa cada uno.
+- **Compra:** elegir retiro, domicilio o sucursal; código postal, provincia y dirección, o la sucursal de una lista.
+- **Precio:** el servidor vuelve a cotizar al confirmar. El envío se guarda separado de las prendas y se suma al total.
+- **Mercado Pago:** el envío va como un renglón más del pago, para que el total coincida.
+- **Panel:** ver dirección y tipo de envío en el pedido, y el origen en Ajustes. El resumen de ventas tiene que separar prendas y envíos.
+- **Emails y página Envíos:** sumar la forma de entrega y el costo.
+- **Privacidad:** la página del pedido la ve quien tenga el link, así que no muestra la dirección.
+
+## Casos a resolver
+
+- **Correo no responde:** se puede comprar igual y el envío se coordina por WhatsApp, avisando que no está incluido.
+- **Pedidos por mayor:** pesan más. MiCorreo acepta hasta 50 kg y 300 cm sumando los lados; si se pasa, se coordina.
+- **La tarifa sube entre la compra y el despacho:** la diferencia la absorbe la tienda. Se puede prever un pequeño recargo.
+- **Devoluciones:** definir si se devuelve también el envío.
+
+## Etapas
+
+1. **Datos (hecha):** peso, paquetes, dirección y costo de envío en la base y el panel. La tienda todavía no pide dirección ni cobra envío.
+2. **Cotización:** conexión con MiCorreo, en su ambiente de prueba.
+3. **Compra:** elegir la entrega y pagar todo junto.
+4. **Pedidos:** dirección en el panel y en los emails.
+5. **Más adelante:** cargar el envío en MiCorreo con un botón y traer el seguimiento. La API lo permite.
+
+## Cómo quedó la etapa 1
+
+- **Peso:** el del producto manda; si está vacío, vale el de su categoría. Si faltan los dos no se cotiza y el envío se coordina.
+- **Paquetes:** hasta cinco, en Ajustes. Se usa el más chico donde entre el peso de todas las prendas. Si no entran en ninguno, se coordina.
+- **Pedido:** `pedidos.entrega` (`coordinar`, `retiro`, `domicilio` o `sucursal`), `destino` (copia de la dirección) y `envio` (incluido en `total`). La base no acepta un costo sin dirección.
+- **Resumen:** las ventas del mes no cuentan los envíos. Una devolución parcial se descuenta primero de las prendas.
+- **Código:** las reglas están en `src/lib/envio.ts` y la migración en `supabase/migrations/20261227000000_envios.sql`. Hay que aplicarla antes de publicar.
+
+## Qué hace falta
+
+De la dueña:
+
+- Cuenta en MiCorreo a su nombre, y pedirle a Correo las credenciales de la API, de prueba y de producción.
+- Código postal desde donde despacha.
+- Peso aproximado de cada tipo de prenda y medidas de sus paquetes.
+- Si ofrece retiro en persona, y dónde.
+- Si quiere envío gratis desde cierto monto, y si vale también por mayor.
+- Con qué correo trabaja hoy, y si despacha en sucursal.
+
+## Fuentes
+
+- [Manual de la API de MiCorreo](https://www.correoargentino.com.ar/MiCorreo/public/img/pag/Correo%20Argentino%20-%20API%20MiCorreo.pdf), versión del 18 de mayo de 2026
+- [Tarifas medidas por Zenda](https://correoargentinopro.com/blog/tarifas-correo-argentino-2026.html), que vende integraciones con Correo
+- [Correos disponibles en Envia.com](https://docs.envia.com/docs/supported-carriers) y [cómo cobra](https://envia.com/es-AR/precios)

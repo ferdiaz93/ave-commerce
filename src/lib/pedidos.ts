@@ -1,6 +1,7 @@
 import "server-only";
 import type { calcularCarrito } from "./carrito";
 import { datosTransferencia } from "./configuracion";
+import type { Destino, Entrega } from "./envio";
 import { emailsListos, mandarEmails } from "./emails";
 import { crearOrden, estadoDePago, montoDevuelto, pagoCompleto, sePuedePagar, traerOrden, type Orden } from "./mercado-pago";
 import { esId, type EstadoPedido, type ItemPedido, type MedioPago, type PedidoNuevo, type VistaPedido } from "./pedido";
@@ -11,6 +12,7 @@ export type Pedido = {
   cliente_nombre: string; cliente_celular: string; cliente_email: string;
   mercado_pago_id: string | null; mercado_pago_url: string | null; avisado_en: string | null;
   pagado_en: string | null; devuelto: number; numero_seguimiento: string | null;
+  entrega: Entrega; destino: Destino | null; envio: number;
   items: ItemPedido[];
 };
 
@@ -18,7 +20,7 @@ export async function traerPedido(id: string): Promise<Pedido | null> {
   const consulta = new URLSearchParams({
     select:
       "id,numero,estado,medio_pago,total,cliente_nombre,cliente_celular,cliente_email,mercado_pago_id,mercado_pago_url,avisado_en," +
-      "pagado_en,devuelto,numero_seguimiento," +
+      "pagado_en,devuelto,numero_seguimiento,entrega,destino,envio," +
       "pedido_items(producto_nombre,talle,color,precio_unitario,cantidad,lista_precios)",
     id: `eq.${id}`,
   });
@@ -120,7 +122,7 @@ export async function verPedido(id: string): Promise<VistaPedido | null> {
   }
   const esperaTransferencia = pedido.medio_pago === "transferencia" && pedido.estado === "esperando_pago";
   return {
-    numero: pedido.numero, estado: pedido.estado, medio: pedido.medio_pago, total: pedido.total, items: pedido.items, pago,
+    numero: pedido.numero, estado: pedido.estado, medio: pedido.medio_pago, total: pedido.total, envio: pedido.envio, items: pedido.items, pago,
     seguimiento: pedido.estado === "enviado" ? pedido.numero_seguimiento : null,
     transferencia: esperaTransferencia ? await datosTransferencia() : null,
   };

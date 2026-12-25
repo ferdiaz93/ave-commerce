@@ -148,6 +148,7 @@ export function Pedido() {
             </li>
           ))}
         </ul>
+        {pedido.envio > 0 && <p className="flex justify-between gap-4"><span>Envío</span><span>{mostrarPrecio(pedido.envio)}</span></p>}
         <p className="flex justify-between gap-4 border-t border-linea pt-3 text-[19px] leading-6 font-semibold"><span>Total</span><span>{mostrarPrecio(pedido.total)}</span></p>
       </section>
     </>

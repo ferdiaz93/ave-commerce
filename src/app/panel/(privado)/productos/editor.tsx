@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { leerEntero } from "@/lib/envio";
 import { leerPrecio, mostrarPrecio } from "@/lib/precios";
 import { claveVariante, revisarProducto, type Categoria, type DatosProducto } from "@/lib/producto";
 import { estilos } from "@/app/estilos";
@@ -21,7 +22,7 @@ export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActiva
   const router = useRouter();
   const [d, setD] = useState(() => ({
     ...inicial, minorista: texto(inicial.minorista), mayorista: texto(inicial.mayorista), oferta: texto(inicial.oferta),
-    minimoMayorista: String(inicial.minimoMayorista),
+    minimoMayorista: String(inicial.minimoMayorista), peso: inicial.peso === null ? "" : String(inicial.peso),
   }));
   const [categorias, setCategorias] = useState(iniciales);
   // Un objeto nuevo por intento, para volver a mostrar el aviso aunque el error sea el mismo.
@@ -54,6 +55,7 @@ export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActiva
     const datos: DatosProducto = {
       ...d, minorista: leerPrecio(d.minorista) ?? 0, mayorista: leerPrecio(d.mayorista) ?? 0, oferta,
       minimoMayorista: /^\d{1,4}$/.test(d.minimoMayorista.trim()) ? Number(d.minimoMayorista) : 0,
+      peso: d.peso.trim() ? leerEntero(d.peso) ?? 0 : null,
       noHay: d.noHay.filter((k) => combinaciones.has(k)),
     };
     const problema = d.oferta.trim() && oferta === null ? "Revisá la oferta, o dejala vacía." : revisarProducto(datos);
@@ -119,6 +121,11 @@ export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActiva
               onChange={(e) => cambiar({ minimoMayorista: e.target.value })}
             />
             prendas de este producto
+          </label>
+          <label className={estilos.etiqueta}>
+            Peso en gramos (opcional)
+            <input className={`${estilos.campo} max-w-40`} inputMode="numeric" autoComplete="off" maxLength={6} value={d.peso} onChange={(e) => cambiar({ peso: e.target.value })} />
+            <span className="text-sm font-normal text-tinta-suave">Sirve para calcular el envío. Si lo dejás vacío, usamos el de su categoría, que está en Ajustes.</span>
           </label>
         </div>
 

@@ -1,5 +1,6 @@
 import "server-only";
 import type { Transferencia } from "./configuracion";
+import { lineasDestino, NOMBRE_ENTREGA, type Destino, type Entrega } from "./envio";
 import { describirItem, type ItemPedido, type MedioPago } from "./pedido";
 import { mostrarPrecio } from "./precios";
 import { URL_SITIO } from "./sitio";
@@ -10,6 +11,7 @@ const API = process.env.MAILGUN_API || "https://api.mailgun.net";
 type Pedido = {
   id: string; numero: number; medio_pago: MedioPago; total: number; items: ItemPedido[];
   cliente_nombre: string; cliente_celular: string; cliente_email: string;
+  entrega: Entrega; destino: Destino | null; envio: number;
 };
 type Email = { para: string; asunto: string; lineas: string[]; responderA?: string };
 
@@ -22,14 +24,15 @@ export function armarEmails(p: Pedido, t: Transferencia | null): { tienda: Email
   const pago = p.medio_pago === "mercado_pago";
   const prendas = p.items.map((i) =>
     `${i.cantidad} x ${describirItem(i)}: ${mostrarPrecio(i.precio_unitario * i.cantidad)}${i.lista_precios === "mayorista" ? " (por mayor)" : ""}`);
-  const total = `Total: ${mostrarPrecio(p.total)}`;
+  const total = [...(p.envio ? [`Envío: ${mostrarPrecio(p.envio)}`] : []), `Total: ${mostrarPrecio(p.total)}`];
+  const entrega = `Entrega: ${[NOMBRE_ENTREGA[p.entrega], ...lineasDestino(p.destino)].join(", ")}`;
   const tienda: Email = {
     para: process.env.AVISOS_EMAIL ?? "",
     responderA: p.cliente_email,
     asunto: `Pedido ${p.numero}: ${mostrarPrecio(p.total)}, ${pago ? "pagado con Mercado Pago" : "espera la transferencia"}`,
     lineas: [
       pago ? "Entró un pedido y ya está pagado." : "Entró un pedido. Fijate que llegue la transferencia antes de prepararlo.",
-      ...prendas, total,
+      ...prendas, ...total, entrega,
       `Cliente: ${p.cliente_nombre}`, `Celular: ${p.cliente_celular}`, `Email: ${p.cliente_email}`,
       `Verlo en el panel: ${URL_SITIO}/panel/pedidos/${p.id}`,
     ],
@@ -44,7 +47,8 @@ export function armarEmails(p: Pedido, t: Transferencia | null): { tienda: Email
         `Hola, ${p.cliente_nombre}.`,
         pago ? "Recibimos tu pago. Te escribimos por WhatsApp para coordinar la entrega."
           : `Para confirmar el pedido, transferí ${mostrarPrecio(p.total)} al alias ${t?.alias}${t?.titular ? `, a nombre de ${t.titular}` : ""}, y mandanos el comprobante por WhatsApp.`,
-        ...prendas, total,
+        ...prendas, ...total,
+        ...(p.entrega === "coordinar" ? [] : [entrega]),
         `Podés ver tu pedido acá: ${URL_SITIO}/pedido?id=${p.id}`,
       ],
     };
