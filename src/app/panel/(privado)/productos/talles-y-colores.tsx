@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { claveVariante, type Color } from "@/lib/producto";
-import { estilos } from "../../estilos";
+import { estilos } from "@/app/estilos";
 
 type Parte = { talles?: string[]; colores?: Color[]; noHay?: string[] };
 const igual = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();

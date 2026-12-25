@@ -6,6 +6,11 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "ave-commerce" }],
+  // Páginas de la tienda ya armadas, y avisos de cuáles hay que rehacer.
+  "kv_namespaces": [
+    { "binding": "NEXT_INC_CACHE_KV", "id": "f6ef41ef7cb94b0486361ccef8cf410f" },
+    { "binding": "NEXT_TAG_CACHE_KV", "id": "f6ef41ef7cb94b0486361ccef8cf410f" }
+  ],
   // Para ver en Cloudflare si alguna página supera el límite de CPU del plan gratuito.
   "observability": { "enabled": true }
 }

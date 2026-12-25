@@ -3,7 +3,7 @@ import Link from "next/link";
 import { miniatura } from "@/lib/medios";
 import type { Categoria, Medio } from "@/lib/producto";
 import { exigirAdmin } from "@/lib/sesion";
-import { estilos } from "../../estilos";
+import { estilos } from "@/app/estilos";
 import { FilaProducto } from "./fila";
 
 export const metadata: Metadata = { title: "Productos" };

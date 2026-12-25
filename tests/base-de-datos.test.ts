@@ -110,12 +110,18 @@ describe("guardar_producto", () => {
       expect((await tx.query("select slug from productos where id = $1", [id])).rows).toEqual([{ slug: "buzo-zorzal-2" }]);
       const antes = (await tx.query<{ id: string }>("select id from variantes where producto_id = $1 and talle = 'M'", [id])).rows;
 
+      const extras = "select minimo_mayorista, destacado from productos where id = $1";
+      expect((await tx.query(extras, [id])).rows).toEqual([{ minimo_mayorista: 6, destacado: false }]);
+      await tx.query(`select guardar_producto('${id}', ${literal({ ...NUEVO, minimo_mayorista: 12, destacado: true })})`);
+
       const editado = {
         ...NUEVO, nombre: "Otro", slug: "otro",
         variantes: [{ ...NUEVO.variantes[1], disponible: true }],
         medios: [{ cloudinary_id: "b", tipo: "foto", orden: 0 }, { cloudinary_id: "c", tipo: "video", orden: 1 }],
       };
       await tx.query(`select guardar_producto('${id}', ${literal(editado)})`);
+      // Si no se mandan, se conservan.
+      expect((await tx.query(extras, [id])).rows).toEqual([{ minimo_mayorista: 12, destacado: true }]);
       expect((await tx.query("select nombre, slug from productos where id = $1", [id])).rows).toEqual([{ nombre: "Otro", slug: "buzo-zorzal-2" }]);
       expect((await tx.query("select id, disponible from variantes where producto_id = $1", [id])).rows).toEqual([{ id: antes[0].id, disponible: true }]);
       expect((await tx.query("select cloudinary_id from producto_medios where producto_id = $1 order by orden", [id])).rows).toEqual([{ cloudinary_id: "b" }, { cloudinary_id: "c" }]);

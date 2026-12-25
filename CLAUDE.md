@@ -10,13 +10,15 @@ Si contradicen algo de más abajo, vale lo de esta sección.
 
 - **Stock:** por ahora no se manejan cantidades. Cada combinación de talle y color se marca a mano como disponible o no.
 - **Precios:** cada producto tiene precio minorista y mayorista, iguales para todos sus talles y colores. La oferta aplica solo al minorista.
-- **Regla mayorista:** falta confirmarla con la dueña. El diseño usa "desde 6 prendas" como ejemplo.
+- **Regla mayorista:** cada producto define desde cuántas prendas vale el precio por mayor (6 si no se cambia). Se cuentan las prendas de ese producto, sumando talles y colores; no se mezclan productos distintos. Un pedido puede tener productos por menor y por mayor a la vez, así que en la fase 4 `pedidos.lista_precios` tiene que pasar a cada ítem.
+- **Pedidos hasta la fase 4:** el carrito manda el pedido por WhatsApp. El número está en `NEXT_PUBLIC_WHATSAPP` (por ahora, el de Fernando).
 - **Envíos:** todavía no se manejan; la entrega se coordina por WhatsApp.
 - **Dominio y facturación:** más adelante.
 - **Cuentas:** Supabase y Cloudinary a nombre de Fernando. Mercado Pago también, solo para pruebas; antes de vender hay que pasarlo a la cuenta de la dueña.
 - **Hosting:** Cloudflare Workers con OpenNext. Sitio de prueba: https://ave-commerce.ave-commerce.workers.dev
 - **CPU en Cloudflare:** el plan Free limita a 10 ms por pedido. Medido el 24/12/2026: una página fija servida desde caché usa 2–6 ms; una generada en cada visita, 14–29 ms. Por eso la tienda pública tiene que salir de caché. Si no alcanza, el plan pago cuesta unos USD 5 por mes.
-- **Caché:** `open-next.config.ts` usa un caché de solo lectura. En la fase 3, para que los cambios de precio se vean sin publicar de nuevo, hay que pasar a R2 o KV.
+- **Caché:** las páginas de la tienda se guardan armadas en KV (`ave-commerce-cache`). Toda acción del panel que cambie algo visible en la tienda tiene que llamar a `revalidatePath("/", "layout")`. El aviso puede tardar hasta un minuto en llegar a todos lados. Las páginas públicas no pueden usar cookies ni `searchParams` en el servidor, porque dejarían de salir de caché.
+- **Buscadores:** la tienda pide no aparecer en Google hasta el lanzamiento (`ABIERTA_A_BUSCADORES` en `src/lib/sitio.ts`).
 - **Supabase:** proyecto en São Paulo (`sa-east-1`).
 - **Diseño:** https://www.figma.com/design/LuY0jXcmAKHxmangnrPFdA/ave-store (marca "ave", textos y fotos provisorios).
 

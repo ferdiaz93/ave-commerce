@@ -1,11 +1,15 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { borrarDeCloudinary, permisoDeSubida, subidaValida } from "@/lib/cloudinary";
 import { PRECIO_MAXIMO } from "@/lib/precios";
 import { crearSlug, datosParaGuardar, esUuid, revisarProducto, type Categoria, type DatosProducto, type Medio } from "@/lib/producto";
 import { exigirAdmin } from "@/lib/sesion";
 
 const REINTENTAR = "No se pudo guardar. Revisá tu conexión y probá de nuevo.";
+
+/** Hace que la tienda vuelva a armar sus páginas con los datos nuevos. */
+const actualizarTienda = () => revalidatePath("/", "layout");
 
 function explicar(error: { code?: string; message: string }) {
   if (error.message.includes("mayorista_no_supera_minorista")) return "El precio por mayor no puede ser más alto que el precio por menor.";
@@ -20,6 +24,7 @@ export async function cambiarPrecio(id: string, tipo: "minorista" | "mayorista",
   const cambio = tipo === "mayorista" ? { precio_mayorista: valor } : { precio_minorista: valor };
   const { data, error } = await supabase.from("productos").update(cambio).eq("id", id).select("id");
   if (error) return { error: explicar(error) };
+  if (data.length) actualizarTienda();
   return data.length ? { error: null } : { error: "Ese producto ya no existe. Recargá la página." };
 }
 
@@ -28,6 +33,7 @@ export async function cambiarVisible(id: string, visible: boolean) {
   if (!esUuid(id) || typeof visible !== "boolean") return { error: REINTENTAR };
   const { data, error } = await supabase.from("productos").update({ visible }).eq("id", id).select("id");
   if (error) return { error: explicar(error) };
+  if (data.length) actualizarTienda();
   return data.length ? { error: null } : { error: "Ese producto ya no existe. Recargá la página." };
 }
 
@@ -69,6 +75,8 @@ export async function guardarProducto(id: string | null, datos: DatosProducto): 
   const { data: guardado, error } = await supabase.rpc("guardar_producto", { p_id: id, p_datos: datosParaGuardar(datos) });
   if (error) return { error: error.code === "P0002" ? "Ese producto ya no existe." : explicar(error) };
 
+  actualizarTienda();
+
   // El producto ya quedó guardado: si falla el borrado, solo sobra un archivo.
   const actuales = new Set(datos.medios.map((m) => m.cloudinary_id));
   const quitados = anteriores.filter((m) => !actuales.has(m.cloudinary_id));
@@ -95,5 +103,6 @@ export async function ajustarPrecios(a: Ajuste, aplicar: boolean): Promise<{ err
     p_porcentaje: a.porcentaje, p_categoria: a.categoriaId, p_minorista: !!a.minorista, p_mayorista: !!a.mayorista, p_aplicar: aplicar === true,
   });
   if (error) return { error: explicar(error) };
+  if (aplicar === true) actualizarTienda();
   return { error: null, filas: data as FilaAjuste[] };
 }

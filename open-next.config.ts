@@ -1,10 +1,14 @@
 import { defineCloudflareConfig } from "@opennextjs/cloudflare";
-import staticAssetsIncrementalCache from "@opennextjs/cloudflare/overrides/incremental-cache/static-assets-incremental-cache";
+import kvIncrementalCache from "@opennextjs/cloudflare/overrides/incremental-cache/kv-incremental-cache";
+import memoryQueue from "@opennextjs/cloudflare/overrides/queue/memory-queue";
+import kvTagCache from "@opennextjs/cloudflare/overrides/tag-cache/kv-next-tag-cache";
 
-// Sirve las páginas fijas ya generadas, sin volver a renderizarlas, para gastar
-// menos CPU. Este caché es de solo lectura: si una página necesita actualizarse
-// sin publicar de nuevo (revalidación), hay que pasar a R2 o KV.
+// Las páginas de la tienda se guardan ya armadas en KV, para gastar menos CPU.
+// Cuando algo cambia en el panel, se marcan como vencidas y se arman de nuevo
+// en la próxima visita. KV puede tardar hasta un minuto en avisarle a todo el mundo.
 export default defineCloudflareConfig({
-  incrementalCache: staticAssetsIncrementalCache,
+  incrementalCache: kvIncrementalCache,
+  tagCache: kvTagCache,
+  queue: memoryQueue,
   enableCacheInterception: true,
 });

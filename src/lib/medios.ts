@@ -11,3 +11,9 @@ export function miniatura(medio: Pick<Medio, "cloudinary_id" | "tipo">, ancho: n
     ? `https://res.cloudinary.com/${NUBE}/video/upload/so_0,${recorte},f_jpg/${id}.jpg`
     : `https://res.cloudinary.com/${NUBE}/image/upload/${recorte},f_auto/${id}`;
 }
+
+/** Video en un tamaño razonable para el celular, en un formato que abre cualquier navegador. */
+export function urlVideo(medio: Pick<Medio, "cloudinary_id">) {
+  const id = medio.cloudinary_id.split("/").map(encodeURIComponent).join("/");
+  return `https://res.cloudinary.com/${NUBE}/video/upload/c_limit,w_720,q_auto,vc_h264/${id}.mp4`;
+}

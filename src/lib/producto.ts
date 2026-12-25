@@ -15,7 +15,10 @@ export type DatosProducto = {
   minorista: number;
   mayorista: number;
   oferta: number | null;
+  /** Desde cuántas prendas de este producto vale el precio por mayor. */
+  minimoMayorista: number;
   visible: boolean;
+  destacado: boolean;
   talles: string[];
   colores: Color[];
   /** Combinaciones que no hay, con la clave de claveVariante(). */
@@ -55,7 +58,9 @@ export function revisarProducto(d: DatosProducto): string | null {
   if (d.oferta !== null && !esPrecio(d.oferta)) return "Revisá la oferta, o dejala vacía.";
   const precios = revisarPrecios(d);
   if (precios) return precios;
-  if (typeof d.visible !== "boolean") return "No se pudieron leer los datos.";
+  if (!Number.isInteger(d.minimoMayorista) || d.minimoMayorista < 2 || d.minimoMayorista > 1000)
+    return "Escribí desde cuántas prendas es por mayor, con un número de 2 en adelante.";
+  if (typeof d.visible !== "boolean" || typeof d.destacado !== "boolean") return "No se pudieron leer los datos.";
 
   if (!Array.isArray(d.talles) || !d.talles.length || d.talles.length > 20) return "Agregá al menos un talle.";
   if (!d.talles.every((t) => esTexto(t, 20) && t.trim())) return "Hay un talle sin nombre.";
@@ -84,7 +89,9 @@ export function datosParaGuardar(d: DatosProducto) {
     precio_minorista: d.minorista,
     precio_mayorista: d.mayorista,
     precio_oferta: d.oferta,
+    minimo_mayorista: d.minimoMayorista,
     visible: d.visible,
+    destacado: d.destacado,
     variantes: d.colores.flatMap((c, i) =>
       d.talles.map((talle, j) => ({
         color: c.nombre.trim(),
@@ -96,4 +103,18 @@ export function datosParaGuardar(d: DatosProducto) {
     ),
     medios: d.medios.map((m, orden) => ({ cloudinary_id: m.cloudinary_id, tipo: m.tipo, orden })),
   };
+}
+
+const LETRAS = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+/** Primero las letras de menor a mayor, después los números y al final el resto. */
+export function ordenarTalles(talles: string[]) {
+  const lugar = (t: string): [number, number] => {
+    const letra = LETRAS.indexOf(t.toUpperCase());
+    if (letra >= 0) return [0, letra];
+    return /^\d+$/.test(t) ? [1, Number(t)] : [2, 0];
+  };
+  return [...new Set(talles)].sort((a, b) => {
+    const [x, y] = [lugar(a), lugar(b)];
+    return x[0] - y[0] || x[1] - y[1] || a.localeCompare(b, "es");
+  });
 }

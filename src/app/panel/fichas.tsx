@@ -1,6 +1,6 @@
 "use client";
 
-import { estilos } from "./estilos";
+import { estilos } from "@/app/estilos";
 
 /** Grupo de opciones donde se elige una sola. */
 export function Fichas({ nombre, opciones, valor, alCambiar }: {

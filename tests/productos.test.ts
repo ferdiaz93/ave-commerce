@@ -5,7 +5,7 @@ import { claveVariante, crearSlug, datosParaGuardar, revisarProducto, type Datos
 
 const BASE: DatosProducto = {
   nombre: "Buzo Zorzal", descripcion: "", categoriaId: "00000000-0000-0000-0000-000000000001",
-  minorista: 38900, mayorista: 27200, oferta: null, visible: true, talles: ["S", "M"],
+  minorista: 38900, mayorista: 27200, oferta: null, minimoMayorista: 6, visible: true, destacado: false, talles: ["S", "M"],
   colores: [{ nombre: "Amarillo", hex: "#F8CF2C" }], noHay: [claveVariante("Amarillo", "M")], medios: [],
 };
 
@@ -36,6 +36,7 @@ describe("producto", () => {
     expect(revisarProducto({ ...BASE, talles: ["M", "m"] })).toMatch(/repetido/);
     expect(revisarProducto({ ...BASE, colores: [] })).toMatch(/color/);
     expect(revisarProducto({ ...BASE, minorista: 1.5 })).toMatch(/por menor/);
+    expect(revisarProducto({ ...BASE, minimoMayorista: 1 })).toMatch(/cuántas prendas/);
   });
   it("genera una variante por combinación", () => {
     expect(datosParaGuardar(BASE).variantes.map((v) => [v.talle, v.disponible])).toEqual([["S", true], ["M", false]]);

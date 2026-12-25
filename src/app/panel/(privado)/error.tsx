@@ -1,6 +1,6 @@
 "use client";
 
-import { estilos } from "../estilos";
+import { estilos } from "@/app/estilos";
 
 export default function ErrorPanel({ error }: { error: Error & { digest?: string } }) {
   return (

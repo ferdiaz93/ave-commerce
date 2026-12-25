@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { miniatura } from "@/lib/medios";
 import type { Medio } from "@/lib/producto";
-import { estilos } from "../../estilos";
+import { estilos } from "@/app/estilos";
 import { pedirPermisoDeSubida } from "./acciones";
 
 const MAXIMO = 20;

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { leerPrecio, mostrarPrecio } from "@/lib/precios";
 import { claveVariante, revisarProducto, type Categoria, type DatosProducto } from "@/lib/producto";
-import { estilos } from "../../estilos";
+import { estilos } from "@/app/estilos";
 import { Fichas } from "../../fichas";
 import { Interruptor } from "../../interruptor";
 import { crearCategoria, guardarProducto } from "./acciones";
@@ -21,6 +21,7 @@ export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActiva
   const router = useRouter();
   const [d, setD] = useState(() => ({
     ...inicial, minorista: texto(inicial.minorista), mayorista: texto(inicial.mayorista), oferta: texto(inicial.oferta),
+    minimoMayorista: String(inicial.minimoMayorista),
   }));
   const [categorias, setCategorias] = useState(iniciales);
   // Un objeto nuevo por intento, para volver a mostrar el aviso aunque el error sea el mismo.
@@ -52,6 +53,7 @@ export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActiva
     const combinaciones = new Set(d.colores.flatMap((c) => d.talles.map((t) => claveVariante(c.nombre, t))));
     const datos: DatosProducto = {
       ...d, minorista: leerPrecio(d.minorista) ?? 0, mayorista: leerPrecio(d.mayorista) ?? 0, oferta,
+      minimoMayorista: /^\d{1,4}$/.test(d.minimoMayorista.trim()) ? Number(d.minimoMayorista) : 0,
       noHay: d.noHay.filter((k) => combinaciones.has(k)),
     };
     const problema = d.oferta.trim() && oferta === null ? "Revisá la oferta, o dejala vacía." : revisarProducto(datos);
@@ -110,6 +112,14 @@ export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActiva
               </label>
             ))}
           </div>
+          <label className="flex flex-wrap items-center gap-x-3 gap-y-2 font-semibold">
+            El precio por mayor vale desde
+            <input
+              className={`${estilos.campo} w-20! text-center`} inputMode="numeric" autoComplete="off" maxLength={4} value={d.minimoMayorista}
+              onChange={(e) => cambiar({ minimoMayorista: e.target.value })}
+            />
+            prendas de este producto
+          </label>
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
@@ -117,6 +127,10 @@ export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActiva
           <div className="flex items-center gap-3">
             <Interruptor encendido={d.visible} nombre="Se ve en la tienda" alCambiar={(v) => cambiar({ visible: v })} />
             <span aria-hidden className="font-semibold">{d.visible ? "Se ve en la tienda" : "Oculto en la tienda"}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <Interruptor encendido={d.destacado} nombre="Destacado en el inicio" alCambiar={(v) => cambiar({ destacado: v })} />
+            <span aria-hidden className="font-semibold">{d.destacado ? "Destacado en el inicio" : "Sin destacar en el inicio"}</span>
           </div>
         </div>
       </div>

@@ -11,6 +11,7 @@ export default async function LayoutPrivado({ children }: { children: React.Reac
         <nav className="flex-1">
           <Link href="/panel/productos" className="inline-flex rounded-lg bg-celeste px-4 py-2.5 font-semibold">Productos</Link>
         </nav>
+        <a href="/" target="_blank" className="py-2 underline"><span className="hidden sm:inline">Ver mi </span><span className="capitalize sm:normal-case">tienda</span></a>
         <form action={salir}>
           <button className="py-2 underline">Cerrar sesión</button>
         </form>

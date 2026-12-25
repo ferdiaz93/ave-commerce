@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { Categoria } from "@/lib/producto";
 import { exigirAdmin } from "@/lib/sesion";
-import { estilos } from "../../../estilos";
+import { estilos } from "@/app/estilos";
 import { FormularioPrecios } from "./formulario";
 
 export const metadata: Metadata = { title: "Subir o bajar precios" };

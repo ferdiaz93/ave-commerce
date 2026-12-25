@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { leerPrecio, mostrarPrecio, revisarPrecios } from "@/lib/precios";
-import { estilos } from "../../estilos";
+import { estilos } from "@/app/estilos";
 import { Interruptor } from "../../interruptor";
 import { cambiarPrecio, cambiarVisible } from "./acciones";
 

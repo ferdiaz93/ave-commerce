@@ -9,7 +9,10 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "borrar-consultas": "node -e \"fs.rmSync('.next/cache/fetch-cache', { recursive: true, force: true })\"",
+    "prepreview": "npm run borrar-consultas",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "predeploy": "npm run borrar-consultas",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {

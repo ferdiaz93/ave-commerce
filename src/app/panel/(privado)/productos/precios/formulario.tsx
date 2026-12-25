@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { mostrarPrecio } from "@/lib/precios";
 import type { Categoria } from "@/lib/producto";
-import { estilos } from "../../../estilos";
+import { estilos } from "@/app/estilos";
 import { Fichas } from "../../../fichas";
 import { ajustarPrecios, type Ajuste, type FilaAjuste } from "../acciones";
 
