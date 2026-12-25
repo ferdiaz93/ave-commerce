@@ -73,14 +73,14 @@ Consecuencia al programar: **una página pública no puede leer cookies ni `sear
 ## Cómo viaja un pedido
 
 1. El carrito vive en el navegador (`localStorage`).
-2. `/comprar` manda los datos a `POST /api/pedidos`. El servidor vuelve a leer precios y talles. Si algo cambió, avisa y no guarda.
+2. `/comprar` manda los datos a `POST /api/pedidos`. El servidor vuelve a leer precios y talles, y a cotizar el envío. Si algo cambió, avisa y no guarda.
 3. El pedido se guarda con un id elegido por el navegador: si se corta la conexión y se reintenta, no se duplica.
 4. Con Mercado Pago, se crea el pago y el cliente va a pagar allá. Con transferencia, ve el alias en `/pedido?id=…`.
 5. Mercado Pago avisa a `/api/mercado-pago`. Se revisa la firma, se consulta el pago y se compara el total. Recién ahí el pedido pasa a pagado.
 6. Si el aviso no llega, lo confirma la página del pedido cuando el cliente vuelve, o el botón **Consultar el pago** del panel.
 7. Sale el email a la tienda, una sola vez: con Mercado Pago, cuando se acredita el pago; con transferencia, al hacer el pedido.
 
-La página del pedido la puede ver quien tenga el link, por eso no muestra nombre, celular ni email.
+La página del pedido la puede ver quien tenga el link, por eso no muestra nombre, celular, email ni dirección.
 
 ### Estados
 

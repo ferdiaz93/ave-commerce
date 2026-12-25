@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { EntregaPedida } from "../src/lib/envio";
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ unstable_cache: (f: unknown) => f }));
 
 const BUZO = "10000000-0000-4000-8000-000000000001", REMERA = "10000000-0000-4000-8000-000000000002";
 const renglon = (productoId: string, cantidad = 1) => ({ productoId, color: "Azul", talle: "M", cantidad });
@@ -77,6 +79,37 @@ describe("cotización del carrito", () => {
   ])("se coordina si Correo %s", async (_, r) => {
     tarifas = r;
     expect(await cotizar()).toEqual([]);
+  });
+});
+
+describe("envío al confirmar la compra", () => {
+  const destino = { calle: "Belgrano", numero: "10", ciudad: "Salta", provincia: "A", codigoPostal: "4400" };
+  const agencia = { code: "A1", name: "Salta Centro", status: "ACTIVE", location: { address: { streetName: "Deán Funes", streetNumber: "140", locality: "Salta", postalCode: "A4400ABC" } } };
+  const confirmar = async (p: EntregaPedida) => (await import("../src/lib/cotizacion")).confirmarEnvio(p, [renglon(BUZO)]);
+  const precios = () => Response.json({ rates: [tarifa("D", 10841), tarifa("S", 7143)] });
+  beforeEach(() => { tarifas = () => pedidos.at(-1)!.ruta.startsWith("/agencies") ? Response.json([agencia]) : precios(); });
+
+  it("cobra el precio de Correo si es el que vio el cliente", async () => {
+    expect(await confirmar({ entrega: "domicilio", envio: 10841, destino })).toEqual({ entrega: "domicilio", envio: 10841, destino });
+  });
+  it("si el precio es otro, avisa y no confirma", async () => {
+    expect(await confirmar({ entrega: "domicilio", envio: 1, destino })).toMatchObject({ error: expect.stringContaining("$10.841"), opciones: [{ precio: 10841 }, { precio: 7143 }] });
+  });
+  it("la dirección de la sucursal sale de Correo, y se cotiza a su código postal", async () => {
+    expect(await confirmar({ entrega: "sucursal", envio: 7143, provincia: "A", sucursal: "A1" })).toEqual({
+      entrega: "sucursal", envio: 7143,
+      destino: { calle: "Deán Funes", numero: "140", ciudad: "Salta", provincia: "A", codigoPostal: "4400", sucursal: { codigo: "A1", nombre: "Salta Centro" } },
+    });
+    expect(JSON.parse(String(pedidos.at(-1)!.init.body))).toMatchObject({ postalCodeDestination: "4400" });
+  });
+  it("no confirma una sucursal que no existe ni un envío sin cotizar", async () => {
+    expect(await confirmar({ entrega: "sucursal", envio: 7143, provincia: "A", sucursal: "Z9" })).toHaveProperty("error");
+    tarifas = () => new Response("", { status: 503 });
+    expect(await confirmar({ entrega: "domicilio", envio: 10841, destino })).toMatchObject({ error: expect.any(String), opciones: [] });
+  });
+  it("coordinar no consulta nada ni cobra", async () => {
+    expect(await confirmar({ entrega: "coordinar" })).toEqual({ entrega: "coordinar", destino: null, envio: 0 });
+    expect(pedidos).toHaveLength(0);
   });
 });
 

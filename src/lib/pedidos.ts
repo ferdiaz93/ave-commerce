@@ -30,10 +30,13 @@ export async function traerPedido(id: string): Promise<Pedido | null> {
   return { ...pedido, items };
 }
 
-export async function guardarPedido(p: PedidoNuevo, carrito: ReturnType<typeof calcularCarrito>) {
+/** Entrega ya confirmada por el servidor, con el precio de Correo. */
+export type EnvioPedido = { entrega: Entrega; destino: Destino | null; envio: number };
+
+export async function guardarPedido(p: PedidoNuevo, carrito: ReturnType<typeof calcularCarrito>, envio: EnvioPedido) {
   await base("POST", "rpc/guardar_pedido", {
     p_datos: {
-      id: p.id, medio_pago: p.medio, cliente_nombre: p.nombre, cliente_celular: p.celular, cliente_email: p.email,
+      id: p.id, medio_pago: p.medio, cliente_nombre: p.nombre, cliente_celular: p.celular, cliente_email: p.email, ...envio,
       items: carrito.productos.flatMap((g) => g.renglones.map((r) => ({
         producto_id: g.producto.id, producto_nombre: g.producto.nombre, talle: r.talle, color: r.color,
         precio_unitario: g.unitario, cantidad: r.cantidad, lista_precios: g.esPorMayor ? "mayorista" : "minorista",
@@ -122,7 +125,7 @@ export async function verPedido(id: string): Promise<VistaPedido | null> {
   }
   const esperaTransferencia = pedido.medio_pago === "transferencia" && pedido.estado === "esperando_pago";
   return {
-    numero: pedido.numero, estado: pedido.estado, medio: pedido.medio_pago, total: pedido.total, envio: pedido.envio, items: pedido.items, pago,
+    numero: pedido.numero, estado: pedido.estado, medio: pedido.medio_pago, total: pedido.total, envio: pedido.envio, entrega: pedido.entrega, items: pedido.items, pago,
     seguimiento: pedido.estado === "enviado" ? pedido.numero_seguimiento : null,
     transferencia: esperaTransferencia ? await datosTransferencia() : null,
   };

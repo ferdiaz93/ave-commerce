@@ -42,6 +42,42 @@ export const esPeso = (n: unknown): n is number => enRango(n, PESO_MAXIMO);
 
 export const esCodigoPostal = (x: unknown): x is string => typeof x === "string" && /^\d{4}$/.test(x);
 
+/** Lo que eligió el cliente. "envio" es el precio que vio, y solo sirve para comparar. */
+export type EntregaPedida =
+  | { entrega: "coordinar" }
+  | { entrega: "domicilio"; envio: number; destino: Destino }
+  | { entrega: "sucursal"; envio: number; provincia: string; sucursal: string };
+
+/** Revisa la forma de entrega que manda el navegador. Si no manda ninguna, se coordina. */
+export function revisarEntrega(datos: Record<string, unknown>): EntregaPedida | { error: string } {
+  const { entrega = "coordinar", envio } = datos;
+  if (entrega === "coordinar") return { entrega };
+  if (entrega !== "domicilio" && entrega !== "sucursal") return { error: "Elegí cómo querés recibir el pedido." };
+  if (!Number.isSafeInteger(envio) || (envio as number) <= 0) return { error: "Falta calcular el envío. Escribí tu código postal." };
+  const d = (datos.direccion && typeof datos.direccion === "object" ? datos.direccion : {}) as Record<string, unknown>;
+  const texto = (k: string) => (typeof d[k] === "string" ? d[k].replace(/\s+/g, " ").trim() : "");
+  const provincia = texto("provincia");
+  if (!Object.hasOwn(PROVINCIAS, provincia)) return { error: "Elegí la provincia." };
+  if (entrega === "sucursal") {
+    const sucursal = texto("sucursal");
+    if (!sucursal || sucursal.length > 20) return { error: "Elegí la sucursal donde querés retirar." };
+    return { entrega, envio: envio as number, provincia, sucursal };
+  }
+  const calle = texto("calle"), numero = texto("numero"), piso = texto("piso"), ciudad = texto("ciudad"), codigoPostal = texto("codigoPostal");
+  if (!esCodigoPostal(codigoPostal)) return { error: "Revisá el código postal: son 4 números, por ejemplo 1425." };
+  if (!calle || calle.length > 100) return { error: "Escribí la calle." };
+  if (!numero || numero.length > 10) return { error: "Escribí el número de la casa o edificio. Si no tiene, poné S/N." };
+  if (piso.length > 40) return { error: "El piso o departamento es demasiado largo." };
+  if (!ciudad || ciudad.length > 80) return { error: "Escribí la ciudad o localidad." };
+  return { entrega, envio: envio as number, destino: { calle, numero, ...(piso && { piso }), ciudad, provincia, codigoPostal } };
+}
+
+/** Las sucursales con el código postal más parecido, para mostrarlas primero. */
+export const masCercanas = (sucursales: Sucursal[], codigoPostal: string, cuantas = 6) => {
+  const lejos = (s: Sucursal) => Math.abs(Number(s.codigoPostal) - Number(codigoPostal));
+  return [...sucursales].sort((a, b) => lejos(a) - lejos(b)).slice(0, cuantas);
+};
+
 /** Revisa los ajustes de envío y ordena los paquetes del más chico al más grande. */
 export function revisarEnvios(d: AjustesEnvio): { ajustes: AjustesEnvio } | { error: string } {
   if (!d || !Array.isArray(d.pesos) || !Array.isArray(d.paquetes)) return { error: "No se pudieron leer los datos." };
@@ -93,5 +129,6 @@ export function lineasDestino(d: Destino | null): string[] {
     ...(d.sucursal ? [`Sucursal ${d.sucursal.nombre}`] : []),
     `${d.calle} ${d.numero}${d.piso ? `, ${d.piso}` : ""}`,
     `${d.codigoPostal} ${d.ciudad}, ${PROVINCIAS[d.provincia] ?? d.provincia}`,
-  ];
+    // De alguna sucursal puede faltar la calle o el código postal.
+  ].map((l) => l.trim()).filter(Boolean);
 }

@@ -45,7 +45,7 @@ export function armarEmails(p: Pedido, t: Transferencia | null): { tienda: Email
       asunto: pago ? `Recibimos tu pago del pedido ${p.numero}` : `Tu pedido ${p.numero}: falta la transferencia`,
       lineas: [
         `Hola, ${p.cliente_nombre}.`,
-        pago ? "Recibimos tu pago. Te escribimos por WhatsApp para coordinar la entrega."
+        pago ? `Recibimos tu pago. ${p.entrega === "coordinar" ? "Te escribimos por WhatsApp para coordinar la entrega." : "Te escribimos por WhatsApp cuando lo despachemos."}`
           : `Para confirmar el pedido, transferí ${mostrarPrecio(p.total)} al alias ${t?.alias}${t?.titular ? `, a nombre de ${t.titular}` : ""}, y mandanos el comprobante por WhatsApp.`,
         ...prendas, ...total,
         ...(p.entrega === "coordinar" ? [] : [entrega]),

@@ -4,7 +4,7 @@ import { armarEmails } from "../src/lib/emails";
 import { crearOrden, estadoDePago, firmaValida, montoDevuelto, pagoCompleto, sePuedePagar, type Orden } from "../src/lib/mercado-pago";
 import { revisarAjustes } from "../src/lib/ajustes";
 import { elegirTransferencia } from "../src/lib/configuracion";
-import type { Destino } from "../src/lib/envio";
+import { revisarEntrega, type Destino } from "../src/lib/envio";
 import { celularWhatsapp, destino, revisarPedido, type EstadoPedido, type Paso } from "../src/lib/pedido";
 
 vi.mock("server-only", () => ({}));
@@ -30,6 +30,25 @@ describe("datos del checkout", () => {
     expect(revisarPedido({ ...bien, [campo]: valor })).toHaveProperty("error");
   });
   it.each([null, "hola", [], 3])("rechaza %j", (x) => expect(revisarPedido(x)).toHaveProperty("error"));
+});
+
+describe("entrega elegida", () => {
+  const direccion = { calle: " San  Martín ", numero: "450", piso: "", ciudad: "Rosario", provincia: "S", codigoPostal: "2000", sucursal: "S0001" };
+  it("acepta coordinar, domicilio y sucursal", () => {
+    expect(revisarEntrega({})).toEqual({ entrega: "coordinar" });
+    expect(revisarEntrega({ entrega: "coordinar", envio: 500, direccion })).toEqual({ entrega: "coordinar" });
+    expect(revisarEntrega({ entrega: "domicilio", envio: 500, direccion })).toEqual({
+      entrega: "domicilio", envio: 500, destino: { calle: "San Martín", numero: "450", ciudad: "Rosario", provincia: "S", codigoPostal: "2000" },
+    });
+    expect(revisarEntrega({ entrega: "sucursal", envio: 500, direccion })).toEqual({ entrega: "sucursal", envio: 500, provincia: "S", sucursal: "S0001" });
+  });
+  it.each<[string, object]>([
+    ["retiro, que todavía no se ofrece", { entrega: "retiro" }], ["una entrega inventada", { entrega: "paloma" }], ["ninguna elegida", { entrega: null }],
+    ["envío gratis", { envio: 0 }], ["envío sin precio", { envio: undefined }], ["sin dirección", { direccion: null }],
+    ["provincia inventada", { direccion: { ...direccion, provincia: "toString" } }], ["sin calle", { direccion: { ...direccion, calle: " " } }],
+    ["sin número", { direccion: { ...direccion, numero: 450 } }], ["sin ciudad", { direccion: { ...direccion, ciudad: "" } }],
+    ["código postal corto", { direccion: { ...direccion, codigoPostal: "200" } }], ["sin sucursal", { entrega: "sucursal", direccion: { ...direccion, sucursal: "" } }],
+  ])("rechaza %s", (_, mal) => expect(revisarEntrega({ entrega: "domicilio", envio: 500, direccion, ...mal })).toHaveProperty("error"));
 });
 
 describe("firma de Mercado Pago", () => {

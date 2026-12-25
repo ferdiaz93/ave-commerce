@@ -1,6 +1,6 @@
 # Cálculo de envío: plan
 
-Estado: elegida la API de MiCorreo. Etapas 1 y 2 programadas; la 2 está probada con un Correo simulado y faltan las credenciales para probarla con precios reales. Precios y manuales consultados el 25 de diciembre de 2026.
+Estado: elegida la API de MiCorreo. Etapas 1 a 4 programadas y probadas con un Correo simulado. Faltan las credenciales para probarlas con precios reales, y publicarlas. Precios y manuales consultados el 25 de diciembre de 2026.
 
 ## Objetivo
 
@@ -54,10 +54,10 @@ La tabla propia queda como plan B, si las credenciales no llegan.
 
 ## Etapas
 
-1. **Datos (hecha):** peso, paquetes, dirección y costo de envío en la base y el panel. La tienda todavía no pide dirección ni cobra envío.
-2. **Cotización (hecha, sin probar con el Correo real):** conexión con MiCorreo. Todavía no se ve en la tienda.
-3. **Compra:** elegir la entrega y pagar todo junto.
-4. **Pedidos:** dirección en el panel y en los emails.
+1. **Datos (hecha):** peso, paquetes, dirección y costo de envío en la base y el panel.
+2. **Cotización (hecha, sin probar con el Correo real):** conexión con MiCorreo.
+3. **Compra (hecha):** elegir la entrega y pagar todo junto.
+4. **Pedidos (hecha, junto con la 1 y la 3):** dirección en el panel y en los emails.
 5. **Más adelante:** cargar el envío en MiCorreo con un botón y traer el seguimiento. La API lo permite.
 
 ## Cómo quedó la etapa 1
@@ -83,6 +83,27 @@ Para revisar cuando lleguen las credenciales:
 - Qué contesta ante un código postal que no existe. Hoy se trata como "a coordinar".
 - Cuánto tarda, y qué servicios devuelve además del Clásico.
 - El peso que se manda es el de las prendas, sin el embalaje. Cerca de un cambio de escala, Correo puede cobrar de más.
+
+## Cómo quedó la etapa 3
+
+- **Cuándo aparece:** solo si están las credenciales, el código postal de origen y al menos un paquete. Si no, la tienda sigue coordinando por WhatsApp y sus textos no cambian.
+- **En `/comprar`:** con el código postal se ven los precios. Domicilio pide la dirección; sucursal, la provincia y una sucursal de la lista, con las de código postal más parecido primero. Coordinar por WhatsApp está siempre.
+- **Al confirmar:** el servidor vuelve a cotizar (`confirmarEnvio()`). Si el precio no es el que vio el cliente, no guarda nada y muestra el nuevo.
+- **Sucursal:** se cotiza al código postal de la sucursal, no al del cliente, y su dirección sale de Correo. Si es de otra zona, el precio puede cambiar al confirmar, con aviso.
+- **Reintentos:** si se corta la conexión después de guardar, el segundo intento sigue con el mismo pedido aunque Correo esté caído.
+
+Por definir:
+
+- **Código postal y provincia no se comparan.** Alguien podría poner un código postal barato y una dirección lejana. Conviene mirar que coincidan antes de despachar.
+- **Retiro en persona:** la base lo acepta, pero la tienda no lo ofrece hasta que la dueña lo confirme.
+- **Envío gratis** desde cierto monto.
+
+## Para publicarlo
+
+1. Aplicar la migración `20261227000000_envios.sql` en la base real.
+2. Cargar las credenciales en `.env.local`.
+3. En Ajustes, cargar origen, paquetes y pesos.
+4. Publicar con `npm run deploy`.
 
 ## Qué hace falta
 

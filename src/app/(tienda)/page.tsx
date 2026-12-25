@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { estilos } from "@/app/estilos";
 import { leerBanner } from "@/lib/configuracion";
+import { ofreceEnvios } from "@/lib/cotizacion";
 import { miniatura } from "@/lib/medios";
 import { leerTienda } from "@/lib/tienda";
 import { Foto } from "./foto";
@@ -9,13 +10,13 @@ import { GRILLA, paraTarjeta, Tarjeta } from "./tarjeta";
 const PASOS = [
   ["Elegís talle y color", "No hace falta crear una cuenta."],
   ["Pagás como te quede cómodo", "Con Mercado Pago o por transferencia."],
-  ["Coordinamos la entrega", "Te escribimos por WhatsApp."],
 ];
 
 const fotoBanner = (id: string, lado: number) => miniatura({ cloudinary_id: id, tipo: "foto" }, lado, lado);
 
 export default async function Inicio() {
-  const [{ productos, categorias }, banner] = await Promise.all([leerTienda(), leerBanner()]);
+  const [{ productos, categorias }, banner, envios] = await Promise.all([leerTienda(), leerBanner(), ofreceEnvios()]);
+  const pasos = [...PASOS, envios ? ["Lo recibís", "En tu casa o en una sucursal del correo."] : ["Coordinamos la entrega", "Te escribimos por WhatsApp."]];
   const destacados = productos.filter((p) => p.destacado);
   // Si todavía no se destacó nada, se muestran los más nuevos.
   const lista = (destacados.length ? destacados : productos).slice(0, 8);
@@ -80,7 +81,7 @@ export default async function Inicio() {
       <section className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-12 lg:px-24">
         <h2 className="text-[28px] leading-8 font-bold tracking-tight">Cómo comprar</h2>
         <ol className="grid gap-5 md:grid-cols-3">
-          {PASOS.map(([titulo, detalle], i) => (
+          {pasos.map(([titulo, detalle], i) => (
             <li key={titulo} className="flex gap-4">
               <span aria-hidden className="w-6 text-[28px] leading-8 font-bold">{i + 1}</span>
               <div><h3 className="text-[19px] leading-6 font-semibold">{titulo}</h3><p className="text-tinta-suave">{detalle}</p></div>

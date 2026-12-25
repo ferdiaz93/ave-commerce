@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { estilos } from "@/app/estilos";
+import { NOMBRE_ENTREGA } from "@/lib/envio";
 import { esId, type VistaPedido } from "@/lib/pedido";
 import { mostrarPrecio } from "@/lib/precios";
 import { linkWhatsapp } from "@/lib/sitio";
@@ -12,7 +13,8 @@ const CADA_MS = 4000;
 const CONSULTAS = 8;
 
 function mensaje(p: VistaPedido, confirmando: boolean, volvioDePagar: boolean): [titulo: string, detalle: string] {
-  if (p.estado === "pagado") return ["¡Gracias por tu compra!", "Recibimos tu pago. Te escribimos por WhatsApp para coordinar la entrega."];
+  if (p.estado === "pagado")
+    return ["¡Gracias por tu compra!", `Recibimos tu pago. ${p.entrega === "coordinar" ? "Te escribimos por WhatsApp para coordinar la entrega." : "Te escribimos por WhatsApp cuando lo despachemos."}`];
   if (p.estado === "enviado") return ["Tu pedido está en camino", `${p.seguimiento ? `Número de seguimiento: ${p.seguimiento}. ` : ""}Si tenés alguna duda con la entrega, escribinos.`];
   if (p.estado === "entregado") return ["Tu pedido ya fue entregado", "Si algo no quedó bien, escribinos."];
   if (p.estado === "cancelado") return ["Este pedido está cancelado", "Si no lo esperabas, escribinos."];
@@ -148,7 +150,7 @@ export function Pedido() {
             </li>
           ))}
         </ul>
-        {pedido.envio > 0 && <p className="flex justify-between gap-4"><span>Envío</span><span>{mostrarPrecio(pedido.envio)}</span></p>}
+        {pedido.envio > 0 && <p className="flex justify-between gap-4"><span>{NOMBRE_ENTREGA[pedido.entrega]}</span><span>{mostrarPrecio(pedido.envio)}</span></p>}
         <p className="flex justify-between gap-4 border-t border-linea pt-3 text-[19px] leading-6 font-semibold"><span>Total</span><span>{mostrarPrecio(pedido.total)}</span></p>
       </section>
     </>

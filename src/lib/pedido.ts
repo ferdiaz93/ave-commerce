@@ -1,5 +1,6 @@
 /** Datos y reglas del pedido. Sin claves ni consultas, para usarlos también en el navegador. */
 import { leerRenglones, type Renglon } from "./carrito";
+import { revisarEntrega, type Entrega, type EntregaPedida } from "./envio";
 
 export type MedioPago = "mercado_pago" | "transferencia";
 export type EstadoPedido = "esperando_pago" | "pagado" | "enviado" | "entregado" | "cancelado";
@@ -10,17 +11,21 @@ export type ItemPedido = {
   producto_nombre: string; talle: string; color: string;
   precio_unitario: number; cantidad: number; lista_precios: "minorista" | "mayorista";
 };
-/** Lo que ve quien tiene el link del pedido. No incluye los datos de contacto. */
+/** Lo que ve quien tiene el link del pedido. No incluye los datos de contacto ni la dirección. */
 export type VistaPedido = {
   numero: number; estado: EstadoPedido; medio: MedioPago; total: number; items: ItemPedido[];
   /** Lo que se cobró por el envío, incluido en el total. */
   envio: number;
+  entrega: Entrega;
   pago: EstadoPago | null;
   seguimiento: string | null;
   transferencia: { alias: string; titular: string | null } | null;
 };
 export type PedidoNuevo = {
-  id: string; nombre: string; celular: string; email: string; medio: MedioPago; total: number; renglones: Renglon[];
+  id: string; nombre: string; celular: string; email: string; medio: MedioPago; renglones: Renglon[];
+  /** De las prendas, sin el envío. */
+  total: number;
+  entrega: EntregaPedida;
 };
 
 /** Cómo se llama cada estado en el panel. */
@@ -84,7 +89,9 @@ export function revisarPedido(datos: unknown): { pedido: PedidoNuevo } | { error
   if (!esId(d.id) || !renglones.length || typeof d.total !== "number") return { error: "Tu carrito está vacío." };
   if (renglones.length > RENGLONES_MAXIMOS)
     return { error: `Podés comprar hasta ${RENGLONES_MAXIMOS} combinaciones distintas por pedido. Escribinos por WhatsApp si necesitás más.` };
-  return { pedido: { id: d.id.toLowerCase(), nombre, celular, email, medio: d.medio, total: d.total, renglones } };
+  const entrega = revisarEntrega(d);
+  if ("error" in entrega) return entrega;
+  return { pedido: { id: d.id.toLowerCase(), nombre, celular, email, medio: d.medio, total: d.total, renglones, entrega } };
 }
 
 export const describirItem = (i: Pick<ItemPedido, "producto_nombre" | "color" | "talle">) =>

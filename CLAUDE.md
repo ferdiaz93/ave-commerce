@@ -17,7 +17,7 @@ Si contradicen algo de más abajo, vale lo de esta sección.
 - **Pedidos en el panel:** los pasos permitidos están en `destino()` (`src/lib/pedido.ts`). Los de Mercado Pago no se marcan pagados a mano. Al cancelar uno sin pagar también se anula su link de pago.
 - **Emails:** Mailgun (cuenta de Fernando). Sin dominio propio solo se le avisa a la tienda, en `AVISOS_EMAIL`. Los emails a clientes se activan al configurar `EMAIL_REMITENTE` con un dominio verificado.
 - **WhatsApp:** consultas, comprobantes y entrega. El número está en `NEXT_PUBLIC_WHATSAPP` (por ahora, el de Fernando).
-- **Envíos:** se cotizan con la API de MiCorreo (plan y etapas en `docs/envios.md`). Ya se cargan pesos y paquetes, y `/api/envio` cotiza; falta probarlo con credenciales reales. La tienda todavía no cobra envío y la entrega se coordina por WhatsApp. Si no se puede cotizar, la compra tiene que poder seguir.
+- **Envíos:** se cotizan con la API de MiCorreo (plan y etapas en `docs/envios.md`). El cliente elige domicilio, sucursal o coordinar por WhatsApp, y paga el envío junto con las prendas; el servidor vuelve a cotizar al confirmar. Falta probarlo con credenciales reales: sin ellas, sin código postal de origen o sin paquetes, la tienda no ofrece envíos y se coordina. Si no se puede cotizar, la compra tiene que poder seguir. El retiro en persona está previsto en la base, pero no se ofrece.
 - **Dominio y facturación:** más adelante.
 - **Cuentas:** Supabase y Cloudinary a nombre de Fernando. Mercado Pago también, solo para pruebas; antes de vender hay que pasarlo a la cuenta de la dueña.
 - **Hosting:** Cloudflare Workers con OpenNext. Sitio de prueba: https://ave-commerce.ave-commerce.workers.dev

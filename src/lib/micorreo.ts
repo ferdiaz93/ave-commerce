@@ -88,5 +88,7 @@ export async function traerSucursales(provincia: string): Promise<Sucursal[]> {
         codigoPostal: d?.postalCode?.match(/\d{4}/)?.[0] ?? "",
       };
     })
+    // Sin código postal no se puede cotizar.
+    .filter((s) => s.codigoPostal)
     .sort((a, b) => a.ciudad.localeCompare(b.ciudad, "es") || a.nombre.localeCompare(b.nombre, "es"));
 }

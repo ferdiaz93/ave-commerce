@@ -8,7 +8,7 @@ import { cambiarCantidad, useRenglones } from "@/lib/usar-carrito";
 
 const prendas = (n: number) => `${n} ${n === 1 ? "prenda" : "prendas"}`;
 
-export function Carrito({ catalogo }: { catalogo: ProductoCarrito[] }) {
+export function Carrito({ catalogo, ofreceEnvios }: { catalogo: ProductoCarrito[]; ofreceEnvios: boolean }) {
   const renglones = useRenglones();
   const c = calcularCarrito(renglones, catalogo);
 
@@ -86,7 +86,7 @@ export function Carrito({ catalogo }: { catalogo: ProductoCarrito[] }) {
       {c.cantidad > 0 && (
         <div className="flex flex-col gap-3 px-4 pt-2">
           <p className="flex flex-wrap justify-between gap-x-4 text-[19px] leading-6 font-semibold"><span>Total ({prendas(c.cantidad)})</span><span>{mostrarPrecio(c.total)}</span></p>
-          <p className="text-sm text-tinta-suave">La entrega la coordinamos por WhatsApp después de la compra.</p>
+          <p className="text-sm text-tinta-suave">{ofreceEnvios ? "El envío se calcula en el próximo paso." : "La entrega la coordinamos por WhatsApp después de la compra."}</p>
           <Link href="/comprar" className={estilos.principal}>Comprar</Link>
           <Link href="/ropa" className={estilos.secundario}>Seguir mirando</Link>
         </div>

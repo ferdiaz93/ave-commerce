@@ -1,8 +1,9 @@
 import { calcularCarrito } from "@/lib/carrito";
 import { mediosDePago } from "@/lib/configuracion";
+import { confirmarEnvio } from "@/lib/cotizacion";
 import { demasiadosIntentos } from "@/lib/limite";
 import { revisarPedido } from "@/lib/pedido";
-import { avisar, guardarPedido, linkDePago } from "@/lib/pedidos";
+import { avisar, guardarPedido, linkDePago, traerPedido, type Pedido } from "@/lib/pedidos";
 import { mostrarPrecio } from "@/lib/precios";
 import { leerTiendaAhora, paraCarrito } from "@/lib/tienda";
 
@@ -14,6 +15,10 @@ export async function POST(request: Request) {
   if (!(await mediosDePago()).includes(r.pedido.medio))
     return Response.json({ error: "Ese medio de pago no está disponible. Elegí otro." }, { status: 400 });
 
+  // Si es un reintento de un pedido que ya se guardó, sigue con ese aunque algo haya cambiado.
+  const guardado = await traerPedido(r.pedido.id);
+  if (guardado) return seguir(guardado);
+
   // El precio y los talles que valen son los de este momento.
   const catalogo = (await leerTiendaAhora()).productos.map(paraCarrito);
   const carrito = calcularCarrito(r.pedido.renglones, catalogo);
@@ -22,7 +27,13 @@ export async function POST(request: Request) {
   if (carrito.total !== r.pedido.total)
     return Response.json({ error: `Cambió un precio y ahora el total es ${mostrarPrecio(carrito.total)}. Revisá el pedido antes de seguir.`, catalogo }, { status: 409 });
 
-  const pedido = await guardarPedido(r.pedido, carrito);
+  const envio = await confirmarEnvio(r.pedido.entrega, r.pedido.renglones);
+  if ("error" in envio) return Response.json(envio, { status: 409 });
+
+  return seguir(await guardarPedido(r.pedido, carrito, envio));
+}
+
+async function seguir(pedido: Pedido) {
   // Si falla algo de acá en adelante el pedido ya existe: se sigue desde su página.
   let url: string | null = null;
   try {
