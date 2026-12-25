@@ -25,6 +25,8 @@ Si contradicen algo de más abajo, vale lo de esta sección.
 - **Caché:** las páginas de la tienda se guardan armadas en KV (`ave-commerce-cache`). Toda acción del panel que cambie algo visible en la tienda tiene que llamar a `revalidatePath("/", "layout")`. El aviso puede tardar hasta un minuto en llegar a todos lados. Las páginas públicas no pueden usar cookies ni `searchParams` en el servidor, porque dejarían de salir de caché.
 - **Buscadores:** la tienda pide no aparecer en Google hasta el lanzamiento (`ABIERTA_A_BUSCADORES` en `src/lib/sitio.ts`).
 - **Supabase:** proyecto en São Paulo (`sa-east-1`).
+- **Ramas:** se trabaja en `development`, lo probado pasa a `staging`, y `main` queda para lo que esté a la venta.
+- **Documentación:** está en `docs/`. Si cambia una decisión, una integración o la estructura, actualizala en el mismo commit.
 - **Diseño:** https://www.figma.com/design/LuY0jXcmAKHxmangnrPFdA/ave-store (marca "ave", textos y fotos provisorios).
 
 ## Contexto del proyecto

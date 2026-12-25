@@ -19,7 +19,7 @@ En [Tus integraciones](https://www.mercadopago.com.ar/developers/panel/app), **C
    | QR Code | Cobro en persona con un código QR. |
    | Mercado Pago Point | Cobro en persona con el lector de tarjetas. |
 
-2. **Otros datos:** <!-- completar con lo que pida esta sección --> si pide elegir la API, es **Orders**, no Preferences. El nombre es para reconocer la aplicación, por ejemplo el de la tienda.
+2. **Otros datos:** si pide elegir la API, es **Orders**, no Preferences. El nombre es para reconocer la aplicación, por ejemplo el de la tienda.
 3. Después de crearla, entrá a **Editar aplicación** y comprobá que **API integrada** diga **Orders**. Con Preferences, este código no funciona.
 
 ## 2. Copiar la clave de prueba
@@ -72,7 +72,18 @@ Qué revisar:
 - [ ] Con CONT, el pedido no figura como pagado.
 - [ ] En **Inicio > Webhooks** de la aplicación, los avisos figuran entregados.
 
-## 5. Pasar a cobros reales
+## 5. Probar una devolución
+
+El pago de prueba no está en tu cuenta personal, sino en la cuenta de prueba que se crea con la aplicación.
+
+1. En **Credenciales**, modo **Prueba**, la sección **Cuenta de prueba** tiene usuario, contraseña y código de verificación.
+2. Entrá con esos datos a mercadopago.com.ar en una ventana de incógnito.
+3. En **Actividad**, abrí el cobro y tocá **Devolver dinero**.
+4. En el panel de la tienda tiene que aparecer el monto devuelto. Si no, tocá **Consultar el pago en Mercado Pago**.
+
+Se puede devolver hasta 180 días después de la aprobación, si hay saldo en la cuenta.
+
+## 6. Pasar a cobros reales
 
 1. En **Credenciales**, elegí **Producción** y **Activar ambiente de producción**. Pide el rubro y el sitio web del negocio.
 2. Reemplazá el Access Token por el de producción.
@@ -87,6 +98,9 @@ La cuenta de Mercado Pago tiene que ser la de quien vende: ahí llega la plata.
 2. Crea el pago con `POST /v1/orders` y manda al cliente al `checkout_url`. En `external_reference` va el id del pedido.
 3. El aviso llega a `/api/mercado-pago`. Se comprueba la firma y se **vuelve a consultar el pago** con `GET /v1/orders/{id}`.
 4. El pedido pasa a pagado solo si el pago está `processed` y `accredited`, en pesos y por el total exacto.
+
+5. Las devoluciones y los contracargos llegan por el mismo aviso. El monto queda en `pedidos.devuelto`.
+6. Al cancelar un pedido sin pagar se anula el link con `POST /v1/orders/{id}/cancel`.
 
 Lo que conviene respetar en cualquier proyecto:
 
@@ -104,4 +118,6 @@ Para llevarlo a otro proyecto, los archivos son `src/lib/mercado-pago.ts` (conex
 - [Avisos de pago](https://www.mercadopago.com.ar/developers/es/docs/checkout-pro-orders/notifications)
 - [Compra de prueba](https://www.mercadopago.com.ar/developers/es/docs/checkout-pro-orders/integration-test/test-purchase-with-card)
 - [Estados del pago](https://www.mercadopago.com.ar/developers/es/docs/checkout-pro-orders/payment-management/status/order-status)
+- [Devoluciones y cancelaciones](https://www.mercadopago.com.ar/developers/es/docs/checkout-pro-orders/refunds-cancellations)
+- [Contracargos](https://www.mercadopago.com.ar/developers/es/docs/checkout-pro-orders/chargebacks/notifications)
 - [Salir a producción](https://www.mercadopago.com.ar/developers/es/docs/checkout-pro-orders/go-to-production)

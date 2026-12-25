@@ -1,6 +1,6 @@
 # ave-commerce
 
-Tienda online de ropa con panel de administración. El contexto y las decisiones están en [CLAUDE.md](CLAUDE.md).
+Tienda online de ropa con panel de administración. Qué se hizo, cómo está armado y por qué: [docs](docs/README.md).
 
 ## Primera vez
 
@@ -30,7 +30,7 @@ Para cargar los productos de ejemplo, pegá `supabase/seed.sql` en el SQL Editor
 | Comando | Qué hace |
 | --- | --- |
 | `npm run dev` | Desarrollo local |
-| `npm test` | Prueba las tablas y los permisos en un Postgres en memoria |
+| `npm test` | Prueba las reglas, las tablas y los permisos, con un Postgres en memoria |
 | `npm run lint` / `npm run typecheck` | Revisa el código |
 | `npm run preview` | Compila y corre en el motor de Cloudflare, en tu máquina |
 | `npm run deploy` | Publica en Cloudflare (antes, `npx wrangler login`) |
