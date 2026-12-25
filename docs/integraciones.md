@@ -9,6 +9,7 @@ Cada servicio, dónde se configura, qué variables usa y qué conviene saber par
 | Cloudinary | Fotos y videos | `src/lib/cloudinary.ts`, `src/lib/medios.ts` |
 | Mercado Pago | Cobros | `src/lib/mercado-pago.ts` |
 | Mailgun | Emails de pedidos | `src/lib/emails.ts` |
+| MiCorreo | Cotizar envíos | `src/lib/micorreo.ts` |
 | WhatsApp | Consultas, comprobantes y entrega | `src/lib/sitio.ts` |
 
 Las cuentas están a nombre de Fernando. Mercado Pago tiene que pasar a la dueña antes de vender, porque ahí llega la plata.
@@ -37,7 +38,7 @@ Las cuentas están a nombre de Fernando. Mercado Pago tiene que pasar a la dueñ
 | En `wrangler.jsonc` | Para qué |
 | --- | --- |
 | `NEXT_INC_CACHE_KV` y `NEXT_TAG_CACHE_KV` | Páginas armadas y avisos de cuáles rehacer |
-| `LIMITE_PEDIDOS` | Hasta 10 intentos por minuto desde la misma conexión |
+| `LIMITE_PEDIDOS` y `LIMITE_ENVIOS` | Hasta 10 intentos de compra y 20 consultas de envío por minuto desde la misma conexión |
 | `observability` | Registros y consumo |
 
 **Para tener en cuenta:**
@@ -85,6 +86,25 @@ Las cuentas están a nombre de Fernando. Mercado Pago tiene que pasar a la dueñ
 - Con el *sandbox*, los emails pueden caer en spam. Se corrige al verificar un dominio propio.
 - Mailgun no evita envíos repetidos. Antes de mandar se anota en `pedidos.avisado_en`, y si falla se borra esa marca para reintentar.
 
+## MiCorreo (Correo Argentino)
+
+**Configurar:** crear una cuenta en MiCorreo y pedirle a Correo las credenciales de la API con el formulario de integraciones de su [página de contacto](https://www.correoargentino.com.ar/MiCorreo/public/contact).
+
+| Variable | Qué es |
+| --- | --- |
+| `MICORREO_USUARIO` y `MICORREO_CLAVE` | Credenciales de la API. No son las de la web. Solo en el servidor |
+| `MICORREO_CLIENTE` | Número de cliente de la cuenta |
+| `MICORREO_API` | Vacía para producción. Para credenciales de prueba, `https://apitest.correoargentino.com.ar/micorreo/v1` |
+
+**Para tener en cuenta:**
+- Las credenciales de prueba y las de producción son distintas.
+- Cada consulta usa un permiso que dura unas horas. Se guarda en memoria y se renueva solo. El vencimiento viene en hora argentina.
+- Sin credenciales la tienda funciona igual y el envío se coordina.
+- La misma API puede crear envíos en la cuenta (`/shipping/import`). No se usa.
+- El manual de Paq.ar es de otro servicio, para empresas con contrato, y no cotiza.
+
+El plan y las reglas están en [envios.md](envios.md).
+
 ## WhatsApp
 
 No es una integración con API: son links `wa.me` con el mensaje ya escrito, gratis y sin configuración.
@@ -97,4 +117,4 @@ Para escribirle a un cliente desde el panel, `celularWhatsapp()` (`src/lib/pedid
 
 ## Cómo probar sin tocar los servicios reales
 
-`MERCADO_PAGO_API` y `MAILGUN_API` cambian la dirección de esos servicios. Apuntándolas a un servidor propio se pueden simular rechazos, caídas y devoluciones. En producción, `MERCADO_PAGO_API` va siempre vacía.
+`MERCADO_PAGO_API`, `MAILGUN_API` y `MICORREO_API` cambian la dirección de esos servicios. Apuntándolas a un servidor propio se pueden simular rechazos, caídas y devoluciones. En producción, `MERCADO_PAGO_API` va siempre vacía.

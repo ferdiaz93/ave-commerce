@@ -1,6 +1,6 @@
 # Cálculo de envío: plan
 
-Estado: elegida la API de MiCorreo. Etapa 1 programada; faltan las credenciales para la 2. Precios y manuales consultados el 25 de diciembre de 2026.
+Estado: elegida la API de MiCorreo. Etapas 1 y 2 programadas; la 2 está probada con un Correo simulado y faltan las credenciales para probarla con precios reales. Precios y manuales consultados el 25 de diciembre de 2026.
 
 ## Objetivo
 
@@ -55,7 +55,7 @@ La tabla propia queda como plan B, si las credenciales no llegan.
 ## Etapas
 
 1. **Datos (hecha):** peso, paquetes, dirección y costo de envío en la base y el panel. La tienda todavía no pide dirección ni cobra envío.
-2. **Cotización:** conexión con MiCorreo, en su ambiente de prueba.
+2. **Cotización (hecha, sin probar con el Correo real):** conexión con MiCorreo. Todavía no se ve en la tienda.
 3. **Compra:** elegir la entrega y pagar todo junto.
 4. **Pedidos:** dirección en el panel y en los emails.
 5. **Más adelante:** cargar el envío en MiCorreo con un botón y traer el seguimiento. La API lo permite.
@@ -67,6 +67,22 @@ La tabla propia queda como plan B, si las credenciales no llegan.
 - **Pedido:** `pedidos.entrega` (`coordinar`, `retiro`, `domicilio` o `sucursal`), `destino` (copia de la dirección) y `envio` (incluido en `total`). La base no acepta un costo sin dirección.
 - **Resumen:** las ventas del mes no cuentan los envíos. Una devolución parcial se descuenta primero de las prendas.
 - **Código:** las reglas están en `src/lib/envio.ts` y la migración en `supabase/migrations/20261227000000_envios.sql`. Hay que aplicarla antes de publicar.
+
+## Cómo quedó la etapa 2
+
+- **`POST /api/envio`** recibe el código postal y las prendas, y devuelve precio y días hábiles a domicilio y a sucursal. El peso, el paquete y el origen salen siempre de la base.
+- **`GET /api/envio/sucursales?provincia=B`** devuelve las sucursales activas donde se puede retirar. Se guarda un día, o hasta que se cambie algo en el panel.
+- **Lista vacía** significa "a coordinar": falta un dato, no entra en ningún paquete, o Correo falló o tardó más de 6 segundos. El motivo queda en los registros de Cloudflare.
+- **Precio:** si Correo ofrece varios servicios para la misma entrega, se usa el más barato, redondeado al peso entero de arriba.
+- **Límite:** 20 consultas por minuto desde la misma conexión.
+- **Código:** `src/lib/micorreo.ts` habla con Correo y `src/lib/cotizacion.ts` arma la consulta.
+
+Para revisar cuando lleguen las credenciales:
+
+- Que el precio coincida con el del cotizador de la cuenta, y si incluye IVA.
+- Qué contesta ante un código postal que no existe. Hoy se trata como "a coordinar".
+- Cuánto tarda, y qué servicios devuelve además del Clásico.
+- El peso que se manda es el de las prendas, sin el embalaje. Cerca de un cambio de escala, Correo puede cobrar de más.
 
 ## Qué hace falta
 

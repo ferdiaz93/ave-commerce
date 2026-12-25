@@ -13,6 +13,10 @@ export type Destino = {
   sucursal?: { codigo: string; nombre: string };
 };
 
+/** Lo que cobra el correo, en pesos. Los días son hábiles. */
+export type Cotizacion = { entrega: "domicilio" | "sucursal"; precio: number; dias: { desde: number; hasta: number } | null };
+export type Sucursal = { codigo: string; nombre: string; calle: string; numero: string; ciudad: string; codigoPostal: string };
+
 export const PESO_MAXIMO = 50_000;
 export const PAQUETES_MAXIMOS = 5;
 // Límites de Correo Argentino: 200 cm por lado y 300 cm en total.
@@ -36,11 +40,13 @@ export function leerEntero(texto: string): number | null {
 const enRango = (n: unknown, maximo: number) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= maximo;
 export const esPeso = (n: unknown): n is number => enRango(n, PESO_MAXIMO);
 
+export const esCodigoPostal = (x: unknown): x is string => typeof x === "string" && /^\d{4}$/.test(x);
+
 /** Revisa los ajustes de envío y ordena los paquetes del más chico al más grande. */
 export function revisarEnvios(d: AjustesEnvio): { ajustes: AjustesEnvio } | { error: string } {
   if (!d || !Array.isArray(d.pesos) || !Array.isArray(d.paquetes)) return { error: "No se pudieron leer los datos." };
   const origen = typeof d.origen === "string" ? d.origen.trim() : "";
-  if (origen && !/^\d{4}$/.test(origen)) return { error: "Revisá el código postal: son 4 números, por ejemplo 1425." };
+  if (origen && !esCodigoPostal(origen)) return { error: "Revisá el código postal: son 4 números, por ejemplo 1425." };
   if (!d.pesos.every((p) => typeof p?.id === "string" && (p.peso === null || esPeso(p.peso))))
     return { error: "Revisá los pesos: van en gramos, por ejemplo 350." };
   if (d.paquetes.length > PAQUETES_MAXIMOS) return { error: `Podés cargar hasta ${PAQUETES_MAXIMOS} paquetes.` };
