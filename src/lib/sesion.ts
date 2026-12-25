@@ -1,9 +1,10 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { crearClienteServidor } from "./supabase/servidor";
 
 /** Devuelve el cliente ya verificado o manda al ingreso. Usar en toda página y acción del panel. */
-export async function exigirAdmin() {
+export const exigirAdmin = cache(async () => {
   const supabase = await crearClienteServidor();
   const { data } = await supabase.auth.getClaims();
   const usuario = data?.claims;
@@ -17,4 +18,4 @@ export async function exigirAdmin() {
   if (error) throw new Error("No se pudo verificar el permiso de administradora.", { cause: error });
   if (!permiso) redirect("/panel/ingresar");
   return { supabase, email: usuario.email };
-}
+});

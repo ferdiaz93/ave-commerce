@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -27,7 +27,9 @@ beforeAll(async () => {
     grant usage on schema auth, public to anon, authenticated, service_role;
     alter default privileges in schema public grant all on tables to anon, authenticated;
   `);
-  await db.exec(readFileSync("supabase/migrations/20261224000000_base.sql", "utf8"));
+  for (const archivo of readdirSync("supabase/migrations").sort()) {
+    await db.exec(readFileSync(`supabase/migrations/${archivo}`, "utf8"));
+  }
   await db.exec(readFileSync("supabase/seed.sql", "utf8"));
   await db.exec(`
     insert into auth.users values ('${ADMIN}'), ('${OTRA}');
@@ -84,6 +86,85 @@ describe("administradora", () => {
       await como("authenticated", "update productos set precio_minorista = 40000 where slug = 'buzo-zorzal' returning id", ADMIN),
     ).toHaveLength(1);
     expect(await como("authenticated", "update pedidos set estado = 'pagado' returning id", ADMIN)).toHaveLength(1);
+  });
+});
+
+const NUEVO = {
+  nombre: "Buzo Zorzal", slug: "buzo-zorzal", descripcion: "", precio_minorista: 1000, precio_mayorista: 800,
+  precio_oferta: null, visible: true,
+  variantes: [
+    { talle: "S", color: "Rojo", color_hex: "#FF0000", disponible: true, orden: 0 },
+    { talle: "M", color: "Rojo", color_hex: "#FF0000", disponible: false, orden: 1 },
+  ],
+  medios: [{ cloudinary_id: "a", tipo: "foto", orden: 0 }, { cloudinary_id: "b", tipo: "foto", orden: 1 }],
+};
+const literal = (x: unknown) => `'${JSON.stringify(x)}'::jsonb`;
+
+describe("guardar_producto", () => {
+  it("crea con un slug distinto si ya existe, y al editar reemplaza variantes y fotos", async () => {
+    await db.transaction(async (tx) => {
+      await tx.query("select set_config('test.uid', $1, true)", [ADMIN]);
+      await tx.exec("set local role authenticated");
+      const { rows } = await tx.query<{ id: string }>(`select guardar_producto(null, ${literal(NUEVO)}) as id`);
+      const id = rows[0].id;
+      expect((await tx.query("select slug from productos where id = $1", [id])).rows).toEqual([{ slug: "buzo-zorzal-2" }]);
+      const antes = (await tx.query<{ id: string }>("select id from variantes where producto_id = $1 and talle = 'M'", [id])).rows;
+
+      const editado = {
+        ...NUEVO, nombre: "Otro", slug: "otro",
+        variantes: [{ ...NUEVO.variantes[1], disponible: true }],
+        medios: [{ cloudinary_id: "b", tipo: "foto", orden: 0 }, { cloudinary_id: "c", tipo: "video", orden: 1 }],
+      };
+      await tx.query(`select guardar_producto('${id}', ${literal(editado)})`);
+      expect((await tx.query("select nombre, slug from productos where id = $1", [id])).rows).toEqual([{ nombre: "Otro", slug: "buzo-zorzal-2" }]);
+      expect((await tx.query("select id, disponible from variantes where producto_id = $1", [id])).rows).toEqual([{ id: antes[0].id, disponible: true }]);
+      expect((await tx.query("select cloudinary_id from producto_medios where producto_id = $1 order by orden", [id])).rows).toEqual([{ cloudinary_id: "b" }, { cloudinary_id: "c" }]);
+      await tx.rollback();
+    });
+  });
+  it("no la usa quien no es administradora", async () => {
+    await expect(como("authenticated", `select guardar_producto(null, ${literal(NUEVO)})`, OTRA)).rejects.toThrow(/Sin permiso/);
+    await expect(como("anon", `select guardar_producto(null, ${literal(NUEVO)})`)).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe("ajustar_precios", () => {
+  const ajustar = (args: string, usuario = ADMIN) =>
+    como<Record<string, unknown>>("authenticated", `select * from ajustar_precios(${args})`, usuario);
+  const precios = async () =>
+    (await db.query("select slug, precio_minorista mi, precio_mayorista ma, precio_oferta ofe from productos order by slug")).rows;
+
+  it("muestra sin cambiar nada y después aplica exactamente lo mismo", async () => {
+    const antes = await precios();
+    const vista = await ajustar("10, null, true, true, false");
+    expect(await precios()).toEqual(antes);
+    expect(vista.find((f) => f.nombre === "Remera Calandria")).toMatchObject({
+      minorista_despues: 25200, mayorista_despues: 14500, oferta_antes: 18900, oferta_despues: 20800, valido: true,
+    });
+    await db.exec("begin");
+    await db.query("select set_config('test.uid', $1, true)", [ADMIN]);
+    await db.exec("set local role authenticated");
+    const aplicado = (await db.query("select * from ajustar_precios(10, null, true, true, true)")).rows;
+    const despues = (await db.query("select nombre, precio_minorista mi from productos order by nombre")).rows;
+    await db.exec("rollback");
+    expect(aplicado).toEqual(vista);
+    expect(despues).toEqual(vista.map((f) => ({ nombre: f.nombre, mi: f.minorista_despues })));
+  });
+  it("respeta la categoría y el tipo de precio", async () => {
+    const { rows } = await db.query<{ id: string }>("select id from categorias where slug = 'buzos'");
+    const vista = await ajustar(`10, '${rows[0].id}', false, true, false`);
+    expect(vista).toHaveLength(2);
+    expect(vista.every((f) => f.minorista_antes === f.minorista_despues)).toBe(true);
+  });
+  it("marca lo que quedaría mal y no aplica nada", async () => {
+    const antes = await precios();
+    expect((await ajustar("100, null, false, true, false")).some((f) => !f.valido)).toBe(true);
+    await expect(ajustar("100, null, false, true, true")).rejects.toThrow(/mayorista_no_supera/);
+    expect(await precios()).toEqual(antes);
+  });
+  it("rechaza porcentajes absurdos y usuarias sin permiso", async () => {
+    await expect(ajustar("0, null, true, true, false")).rejects.toThrow(/fuera de rango/);
+    await expect(ajustar("10, null, true, true, true", OTRA)).rejects.toThrow(/Sin permiso/);
   });
 });
 

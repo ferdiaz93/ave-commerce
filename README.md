@@ -15,7 +15,8 @@ Tienda online de ropa con panel de administración. El contexto y las decisiones
    select id from auth.users where email = 'EMAIL_DE_LA_USUARIA';
    ```
 
-6. `npm run dev` y entrá a http://localhost:3000/panel
+6. Para las fotos, creá una cuenta gratis en Cloudinary. En Settings > API Keys están el *cloud name*, la *API key* y el *API secret*: copialos en `.env.local`. Sin esto el panel funciona, pero no deja cargar fotos.
+7. `npm run dev` y entrá a http://localhost:3000/panel
 
 Para cargar los productos de ejemplo, pegá `supabase/seed.sql` en el SQL Editor. No lo uses en la tienda real.
 
@@ -29,4 +30,6 @@ Para cargar los productos de ejemplo, pegá `supabase/seed.sql` en el SQL Editor
 | `npm run preview` | Compila y corre en el motor de Cloudflare, en tu máquina |
 | `npm run deploy` | Publica en Cloudflare (antes, `npx wrangler login`) |
 
-Las variables `NEXT_PUBLIC_*` se incorporan al compilar: si cambian, hay que volver a publicar.
+Las variables de `.env.local` se incorporan al compilar: si cambian, hay que volver a publicar. Las que no empiezan con `NEXT_PUBLIC_` quedan solo en el servidor.
+
+Si hay migraciones nuevas en `supabase/migrations`, aplicalas con `npx supabase db push --remote` antes de publicar.

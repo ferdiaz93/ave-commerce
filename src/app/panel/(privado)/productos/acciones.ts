@@ -1,0 +1,99 @@
+"use server";
+
+import { borrarDeCloudinary, permisoDeSubida, subidaValida } from "@/lib/cloudinary";
+import { PRECIO_MAXIMO } from "@/lib/precios";
+import { crearSlug, datosParaGuardar, esUuid, revisarProducto, type Categoria, type DatosProducto, type Medio } from "@/lib/producto";
+import { exigirAdmin } from "@/lib/sesion";
+
+const REINTENTAR = "No se pudo guardar. Revisá tu conexión y probá de nuevo.";
+
+function explicar(error: { code?: string; message: string }) {
+  if (error.message.includes("mayorista_no_supera_minorista")) return "El precio por mayor no puede ser más alto que el precio por menor.";
+  if (error.message.includes("oferta_menor_al_minorista")) return "El precio por menor tiene que ser más alto que la oferta.";
+  console.error("Error de la base:", error.code, error.message);
+  return REINTENTAR;
+}
+
+export async function cambiarPrecio(id: string, tipo: "minorista" | "mayorista", valor: number) {
+  const { supabase } = await exigirAdmin();
+  if (!esUuid(id) || !Number.isInteger(valor) || valor <= 0 || valor > PRECIO_MAXIMO) return { error: "Ese precio no es válido." };
+  const cambio = tipo === "mayorista" ? { precio_mayorista: valor } : { precio_minorista: valor };
+  const { data, error } = await supabase.from("productos").update(cambio).eq("id", id).select("id");
+  if (error) return { error: explicar(error) };
+  return data.length ? { error: null } : { error: "Ese producto ya no existe. Recargá la página." };
+}
+
+export async function cambiarVisible(id: string, visible: boolean) {
+  const { supabase } = await exigirAdmin();
+  if (!esUuid(id) || typeof visible !== "boolean") return { error: REINTENTAR };
+  const { data, error } = await supabase.from("productos").update({ visible }).eq("id", id).select("id");
+  if (error) return { error: explicar(error) };
+  return data.length ? { error: null } : { error: "Ese producto ya no existe. Recargá la página." };
+}
+
+export async function crearCategoria(nombre: string): Promise<{ error: string } | { error: null; categoria: Categoria }> {
+  const { supabase } = await exigirAdmin();
+  const limpio = typeof nombre === "string" ? nombre.trim() : "";
+  if (!limpio || limpio.length > 40) return { error: "Escribí un nombre corto para la categoría." };
+  const { data: ultima } = await supabase.from("categorias").select("orden").order("orden", { ascending: false }).limit(1);
+  const { data, error } = await supabase
+    .from("categorias")
+    .insert({ nombre: limpio, slug: crearSlug(limpio), orden: (ultima?.[0]?.orden ?? 0) + 1 })
+    .select("id,nombre,slug")
+    .single();
+  if (error) return { error: error.code === "23505" ? "Ya hay una categoría con ese nombre." : explicar(error) };
+  return { error: null, categoria: data as Categoria };
+}
+
+export async function pedirPermisoDeSubida() {
+  await exigirAdmin();
+  return permisoDeSubida();
+}
+
+export async function guardarProducto(id: string | null, datos: DatosProducto): Promise<{ error: string } | { error: null; id: string }> {
+  const { supabase } = await exigirAdmin();
+  if (id !== null && !esUuid(id)) return { error: REINTENTAR };
+  const problema = revisarProducto(datos);
+  if (problema) return { error: problema };
+
+  let anteriores: Pick<Medio, "cloudinary_id" | "tipo">[] = [];
+  if (id) {
+    const { data, error } = await supabase.from("producto_medios").select("cloudinary_id,tipo").eq("producto_id", id);
+    if (error) return { error: explicar(error) };
+    anteriores = data as typeof anteriores;
+  }
+  const conocidos = new Set(anteriores.map((m) => m.cloudinary_id));
+  if (!datos.medios.every((m) => conocidos.has(m.cloudinary_id) || subidaValida(m)))
+    return { error: "Una de las fotos no se subió bien. Quitala y volvé a cargarla." };
+
+  const { data: guardado, error } = await supabase.rpc("guardar_producto", { p_id: id, p_datos: datosParaGuardar(datos) });
+  if (error) return { error: error.code === "P0002" ? "Ese producto ya no existe." : explicar(error) };
+
+  // El producto ya quedó guardado: si falla el borrado, solo sobra un archivo.
+  const actuales = new Set(datos.medios.map((m) => m.cloudinary_id));
+  const quitados = anteriores.filter((m) => !actuales.has(m.cloudinary_id));
+  const borrados = await Promise.allSettled(quitados.map(borrarDeCloudinary));
+  for (const b of borrados) if (b.status === "rejected") console.error("No se borró un archivo de Cloudinary:", b.reason);
+  return { error: null, id: guardado as string };
+}
+
+export type Ajuste = { porcentaje: number; categoriaId: string | null; minorista: boolean; mayorista: boolean };
+export type FilaAjuste = {
+  id: string; nombre: string; valido: boolean;
+  minorista_antes: number; minorista_despues: number;
+  mayorista_antes: number; mayorista_despues: number;
+  oferta_antes: number | null; oferta_despues: number | null;
+};
+
+export async function ajustarPrecios(a: Ajuste, aplicar: boolean): Promise<{ error: string } | { error: null; filas: FilaAjuste[] }> {
+  const { supabase } = await exigirAdmin();
+  if (!Number.isFinite(a?.porcentaje) || a.porcentaje === 0 || a.porcentaje < -90 || a.porcentaje > 500)
+    return { error: "Escribí un porcentaje válido, por ejemplo 10." };
+  if (a.categoriaId !== null && !esUuid(a.categoriaId)) return { error: "Elegí una categoría." };
+  if (!a.minorista && !a.mayorista) return { error: "Elegí qué precio querés cambiar." };
+  const { data, error } = await supabase.rpc("ajustar_precios", {
+    p_porcentaje: a.porcentaje, p_categoria: a.categoriaId, p_minorista: !!a.minorista, p_mayorista: !!a.mayorista, p_aplicar: aplicar === true,
+  });
+  if (error) return { error: explicar(error) };
+  return { error: null, filas: data as FilaAjuste[] };
+}

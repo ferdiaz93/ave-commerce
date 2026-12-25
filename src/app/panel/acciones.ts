@@ -27,7 +27,7 @@ export async function ingresar(_previo: EstadoIngreso, datos: FormData): Promise
     await supabase.auth.signOut({ scope: "local" });
     return { error: "Este usuario no tiene acceso al panel.", email };
   }
-  redirect("/panel");
+  redirect("/panel/productos");
 }
 
 export async function salir() {
