@@ -3,6 +3,7 @@ import { estilos } from "@/app/estilos";
 import { cloudinaryListo } from "@/lib/cloudinary";
 import { elegirTransferencia } from "@/lib/configuracion";
 import type { Paquete } from "@/lib/envio";
+import { enviosHabilitados } from "@/lib/micorreo";
 import { exigirAdmin } from "@/lib/sesion";
 import { FormularioAjustes } from "./formulario";
 import { FormularioEnvios } from "./formulario-envios";
@@ -23,7 +24,7 @@ export default async function PaginaAjustes() {
     <>
       <h1 className={estilos.titulo}>Ajustes</h1>
       <FormularioAjustes inicial={{ alias: t?.alias ?? "", titular: t?.titular ?? "", titulo: data.banner_titulo, foto: data.banner_foto }} fotosActivas={cloudinaryListo()} />
-      <FormularioEnvios inicial={{ origen: data.envio_origen ?? "", paquetes: data.paquetes as Paquete[] }} categorias={categorias.data!} />
+      {enviosHabilitados() && <FormularioEnvios inicial={{ origen: data.envio_origen ?? "", paquetes: data.paquetes as Paquete[] }} categorias={categorias.data!} />}
     </>
   );
 }

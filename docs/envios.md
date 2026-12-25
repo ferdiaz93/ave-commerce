@@ -1,6 +1,17 @@
 # Cálculo de envío: plan
 
-Estado: elegida la API de MiCorreo. Etapas 1 a 4 programadas y probadas con un Correo simulado. Faltan las credenciales para probarlas con precios reales, y publicarlas. Precios y manuales consultados el 25 de diciembre de 2026.
+Estado: elegida la API de MiCorreo. Etapas 1 a 4 programadas y probadas con un Correo simulado. Faltan las credenciales para probarlas con precios reales, y encenderlas. Precios y manuales consultados el 25 de diciembre de 2026.
+
+## Interruptor
+
+`ENVIOS_HABILITADOS=true` enciende los envíos. Vacía o con otro valor, están apagados. Es el valor inicial, y al cambiarlo hay que publicar de nuevo.
+
+Con los envíos apagados:
+
+- La tienda no pide código postal ni dirección, no consulta a Correo y dice que la entrega se coordina por WhatsApp.
+- El panel no muestra los ajustes de envío ni el peso de los productos. Lo cargado antes se conserva.
+- Los pedidos que ya tengan envío se siguen viendo y cobrando completos.
+- Si alguien estaba comprando con envío justo al apagarlo, la tienda le avisa y le ofrece coordinar.
 
 ## Objetivo
 
@@ -86,7 +97,7 @@ Para revisar cuando lleguen las credenciales:
 
 ## Cómo quedó la etapa 3
 
-- **Cuándo aparece:** solo si están las credenciales, el código postal de origen y al menos un paquete. Si no, la tienda sigue coordinando por WhatsApp y sus textos no cambian.
+- **Cuándo aparece:** solo si está encendido el interruptor y están las credenciales, el código postal de origen y al menos un paquete. Si no, la tienda sigue coordinando por WhatsApp y sus textos no cambian.
 - **En `/comprar`:** con el código postal se ven los precios. Domicilio pide la dirección; sucursal, la provincia y una sucursal de la lista, con las de código postal más parecido primero. Coordinar por WhatsApp está siempre.
 - **Al confirmar:** el servidor vuelve a cotizar (`confirmarEnvio()`). Si el precio no es el que vio el cliente, no guarda nada y muestra el nuevo.
 - **Sucursal:** se cotiza al código postal de la sucursal, no al del cliente, y su dirección sale de Correo. Si es de otra zona, el precio puede cambiar al confirmar, con aviso.
@@ -98,12 +109,11 @@ Por definir:
 - **Retiro en persona:** la base lo acepta, pero la tienda no lo ofrece hasta que la dueña lo confirme.
 - **Envío gratis** desde cierto monto.
 
-## Para publicarlo
+## Para encenderlo
 
-1. Aplicar la migración `20261227000000_envios.sql` en la base real.
-2. Cargar las credenciales en `.env.local`.
-3. En Ajustes, cargar origen, paquetes y pesos.
-4. Publicar con `npm run deploy`.
+1. En `.env.local`, cargar las credenciales y `ENVIOS_HABILITADOS=true`, y publicar con `npm run deploy`.
+2. En Ajustes, cargar origen, paquetes y pesos. Hasta que estén el origen y un paquete, la tienda sigue coordinando.
+3. Hacer una compra de prueba y comparar el precio con el de MiCorreo.
 
 ## Qué hace falta
 

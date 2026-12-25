@@ -21,7 +21,7 @@ beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   for (const [k, v] of Object.entries({
     NEXT_PUBLIC_SUPABASE_URL: "https://base.test", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "publica", SUPABASE_SECRET_KEY: "secreta",
-    MICORREO_API: "https://correo.test", MICORREO_USUARIO: "ave", MICORREO_CLAVE: "ñandú", MICORREO_CLIENTE: "0000000001",
+    ENVIOS_HABILITADOS: "true", MICORREO_API: "https://correo.test", MICORREO_USUARIO: "ave", MICORREO_CLAVE: "ñandú", MICORREO_CLIENTE: "0000000001",
   })) vi.stubEnv(k, v);
   productos = [{ id: BUZO, peso_gramos: 400, categorias: { peso_gramos: 900 } }, { id: REMERA, peso_gramos: null, categorias: { peso_gramos: 200 } }];
   ajustes = { envio_origen: "1425", paquetes: [{ ...bolsa, nombre: "Caja", largo: 40, hasta: 5000 }, bolsa] };
@@ -62,6 +62,8 @@ describe("cotización del carrito", () => {
     ["una prenda ya no existe", () => { productos = productos.slice(0, 1); }],
     ["falta el origen", () => { ajustes = { envio_origen: null, paquetes: [bolsa] }; }],
     ["no entra en ningún paquete", () => { ajustes = { envio_origen: "1425", paquetes: [{ ...bolsa, hasta: 799 }] }; }],
+    ["los envíos están apagados", () => { vi.stubEnv("ENVIOS_HABILITADOS", ""); }],
+    ["el interruptor tiene otro valor", () => { vi.stubEnv("ENVIOS_HABILITADOS", "false"); }],
     ["no hay credenciales", () => { vi.stubEnv("MICORREO_CLAVE", ""); }],
   ])("se coordina, sin llamar a Correo, si %s", async (_, preparar) => {
     preparar();
@@ -106,6 +108,13 @@ describe("envío al confirmar la compra", () => {
     expect(await confirmar({ entrega: "sucursal", envio: 7143, provincia: "A", sucursal: "Z9" })).toHaveProperty("error");
     tarifas = () => new Response("", { status: 503 });
     expect(await confirmar({ entrega: "domicilio", envio: 10841, destino })).toMatchObject({ error: expect.any(String), opciones: [] });
+  });
+  it("si se apagan los envíos con una compra a medio hacer, no la cobra y ofrece coordinar", async () => {
+    vi.stubEnv("ENVIOS_HABILITADOS", "");
+    expect(await confirmar({ entrega: "domicilio", envio: 10841, destino })).toMatchObject({ error: expect.stringContaining("WhatsApp"), opciones: [] });
+    expect(await confirmar({ entrega: "sucursal", envio: 7143, provincia: "A", sucursal: "A1" })).toMatchObject({ opciones: [] });
+    expect(await (await import("../src/lib/cotizacion")).ofreceEnvios()).toBe(false);
+    expect(pedidos).toHaveLength(0);
   });
   it("coordinar no consulta nada ni cobra", async () => {
     expect(await confirmar({ entrega: "coordinar" })).toEqual({ entrega: "coordinar", destino: null, envio: 0 });

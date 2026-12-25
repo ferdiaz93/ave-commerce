@@ -7,8 +7,11 @@ const api = () => process.env.MICORREO_API || "https://api.correoargentino.com.a
 // Hay un cliente esperando: si Correo tarda más, el envío se coordina.
 const ESPERA_MAXIMA = 6000;
 
+/** Interruptor general de los envíos, en la tienda y en el panel. Apagado, todo se coordina por WhatsApp. */
+export const enviosHabilitados = () => process.env.ENVIOS_HABILITADOS?.trim() === "true";
+
 export const miCorreoListo = () =>
-  Boolean(process.env.MICORREO_USUARIO && process.env.MICORREO_CLAVE && process.env.MICORREO_CLIENTE);
+  enviosHabilitados() && Boolean(process.env.MICORREO_USUARIO && process.env.MICORREO_CLAVE && process.env.MICORREO_CLIENTE);
 
 /** El permiso dura unas horas. Se reutiliza mientras esta copia del servidor siga viva. */
 let permiso: { token: string; vence: number } | null = null;

@@ -18,8 +18,8 @@ export type DatosProducto = {
   oferta: number | null;
   /** Desde cuántas prendas de este producto vale el precio por mayor. */
   minimoMayorista: number;
-  /** En gramos. Null: vale el de la categoría. */
-  peso: number | null;
+  /** En gramos. Null: vale el de la categoría. Sin definir, con los envíos apagados: se conserva el que tenía. */
+  peso?: number | null;
   visible: boolean;
   destacado: boolean;
   talles: string[];
@@ -63,7 +63,7 @@ export function revisarProducto(d: DatosProducto): string | null {
   if (precios) return precios;
   if (!Number.isInteger(d.minimoMayorista) || d.minimoMayorista < 2 || d.minimoMayorista > 1000)
     return "Escribí desde cuántas prendas es por mayor, con un número de 2 en adelante.";
-  if (d.peso !== null && !esPeso(d.peso)) return "Revisá el peso: va en gramos, por ejemplo 350. También podés dejarlo vacío.";
+  if (d.peso != null && !esPeso(d.peso)) return "Revisá el peso: va en gramos, por ejemplo 350. También podés dejarlo vacío.";
   if (typeof d.visible !== "boolean" || typeof d.destacado !== "boolean") return "No se pudieron leer los datos.";
 
   if (!Array.isArray(d.talles) || !d.talles.length || d.talles.length > 20) return "Agregá al menos un talle.";

@@ -92,6 +92,7 @@ Las cuentas están a nombre de Fernando. Mercado Pago tiene que pasar a la dueñ
 
 | Variable | Qué es |
 | --- | --- |
+| `ENVIOS_HABILITADOS` | Con `true` enciende los envíos. Vacía, están apagados |
 | `MICORREO_USUARIO` y `MICORREO_CLAVE` | Credenciales de la API. No son las de la web. Solo en el servidor |
 | `MICORREO_CLIENTE` | Número de cliente de la cuenta |
 | `MICORREO_API` | Vacía para producción. Para credenciales de prueba, `https://apitest.correoargentino.com.ar/micorreo/v1` |

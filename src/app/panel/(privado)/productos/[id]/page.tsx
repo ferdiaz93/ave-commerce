@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cloudinaryListo } from "@/lib/cloudinary";
+import { enviosHabilitados } from "@/lib/micorreo";
 import { claveVariante, esUuid, type Categoria, type Color, type Medio } from "@/lib/producto";
 import { exigirAdmin } from "@/lib/sesion";
 import { Editor } from "../editor";
@@ -44,7 +45,7 @@ export default async function PaginaEditar({ params }: { params: Promise<{ id: s
       inicial={{
         nombre: p.nombre, descripcion: p.descripcion, categoriaId: p.categoria_id ?? "",
         minorista: p.precio_minorista, mayorista: p.precio_mayorista, oferta: p.precio_oferta,
-        minimoMayorista: p.minimo_mayorista, peso: p.peso_gramos, visible: p.visible, destacado: p.destacado, talles, colores: [...colores.values()], noHay,
+        minimoMayorista: p.minimo_mayorista, peso: enviosHabilitados() ? p.peso_gramos : undefined, visible: p.visible, destacado: p.destacado, talles, colores: [...colores.values()], noHay,
         medios: p.producto_medios.sort((a, b) => a.orden - b.orden).map(({ cloudinary_id, tipo }) => ({ cloudinary_id, tipo })),
       }}
     />

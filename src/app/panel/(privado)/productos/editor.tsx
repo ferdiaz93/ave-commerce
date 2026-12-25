@@ -20,9 +20,11 @@ export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActiva
   id: string | null; titulo: string; inicial: Inicial; categorias: Categoria[]; fotosActivas: boolean;
 }) {
   const router = useRouter();
+  // Con los envíos apagados el peso no se pide ni se toca.
+  const conPeso = inicial.peso !== undefined;
   const [d, setD] = useState(() => ({
     ...inicial, minorista: texto(inicial.minorista), mayorista: texto(inicial.mayorista), oferta: texto(inicial.oferta),
-    minimoMayorista: String(inicial.minimoMayorista), peso: inicial.peso === null ? "" : String(inicial.peso),
+    minimoMayorista: String(inicial.minimoMayorista), peso: String(inicial.peso ?? ""),
   }));
   const [categorias, setCategorias] = useState(iniciales);
   // Un objeto nuevo por intento, para volver a mostrar el aviso aunque el error sea el mismo.
@@ -55,7 +57,7 @@ export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActiva
     const datos: DatosProducto = {
       ...d, minorista: leerPrecio(d.minorista) ?? 0, mayorista: leerPrecio(d.mayorista) ?? 0, oferta,
       minimoMayorista: /^\d{1,4}$/.test(d.minimoMayorista.trim()) ? Number(d.minimoMayorista) : 0,
-      peso: d.peso.trim() ? leerEntero(d.peso) ?? 0 : null,
+      peso: conPeso ? (d.peso.trim() ? leerEntero(d.peso) ?? 0 : null) : undefined,
       noHay: d.noHay.filter((k) => combinaciones.has(k)),
     };
     const problema = d.oferta.trim() && oferta === null ? "Revisá la oferta, o dejala vacía." : revisarProducto(datos);
@@ -122,11 +124,11 @@ export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActiva
             />
             prendas de este producto
           </label>
-          <label className={estilos.etiqueta}>
+          {conPeso && <label className={estilos.etiqueta}>
             Peso en gramos (opcional)
             <input className={`${estilos.campo} max-w-40`} inputMode="numeric" autoComplete="off" maxLength={6} value={d.peso} onChange={(e) => cambiar({ peso: e.target.value })} />
             <span className="text-sm font-normal text-tinta-suave">Sirve para calcular el envío. Si lo dejás vacío, usamos el de su categoría, que está en Ajustes.</span>
-          </label>
+          </label>}
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
