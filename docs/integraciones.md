@@ -119,7 +119,7 @@ El plan y las reglas están en [envios.md](envios.md).
 **Para tener en cuenta:**
 - Usa Gemini 3.5 Flash-Lite. El modelo y las instrucciones de estilo están al principio de `src/lib/descripcion-ia.ts`.
 - Se le mandan las palabras clave, el nombre y la categoría del producto. En el plan gratis Google puede usar esos datos para mejorar sus productos, y pueden leerlos personas: **nunca mandar datos de clientes**.
-- Los textos van de 20 a 90 palabras. Si Gemini no respeta el largo se le pide una vez más. El color se menciona solo si está en las palabras clave.
+- Los textos van de 50 a 90 palabras. Si Gemini no respeta el largo se le pide una vez más. El color se menciona solo si está en las palabras clave.
 - El texto queda en el campo para revisarlo. No se guarda hasta tocar **Guardar cambios**.
 - Las instrucciones le piden no inventar telas ni medidas, pero puede equivocarse: hay que leerlo antes de guardar.
 - Si falla (clave inválida, límite gratis, sin conexión), el panel avisa y el producto se puede guardar igual. El motivo queda en los registros de Cloudflare.
@@ -136,7 +136,7 @@ El plan y las reglas están en [envios.md](envios.md).
 1. Crear la clave y ponerla en `.env.local` como `GEMINI_API_KEY`.
 2. Correr `npm run dev`, entrar al panel y abrir un producto. Si ya estaba corriendo, reiniciarlo. Usa la base real: no tocar **Guardar cambios** si es solo una prueba.
 3. Escribir palabras clave reales y tocar **Generar con IA**. Probar con varias prendas, y también con muy pocas palabras.
-4. Revisar en cada texto que no invente telas, medidas, talles ni colores, que use voseo que tenga entre 20 y 90 palabras y que no nombre colores que no se escribieron.
+4. Revisar en cada texto que no invente telas, medidas, talles ni colores, que use voseo que tenga entre 50 y 90 palabras y que no nombre colores que no se escribieron.
 5. Probar **Generar otra** y **Volver a lo que escribí**.
 6. Mirar en AI Studio el límite diario y anotarlo arriba.
 7. Si está bien, publicar con `npm run deploy` y repetir una prueba en el sitio.

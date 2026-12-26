@@ -25,8 +25,8 @@ afterEach(() => {
 });
 
 it("devuelve solo el texto, sin lo que pensó el modelo", async () => {
-  red.mockResolvedValue(respuesta([{ type: "thought", signature: "f", content: [{ type: "text", text: "pienso" }] }, salida(`\n${palabras(20)}. \n\n${palabras(20)}\n`)]));
-  expect(await escribirDescripcion(PEDIDO)).toEqual({ texto: `${palabras(20)}.\n\n${palabras(20)}` });
+  red.mockResolvedValue(respuesta([{ type: "thought", signature: "f", content: [{ type: "text", text: "pienso" }] }, salida(`\n${palabras(30)}. \n\n${palabras(30)}\n`)]));
+  expect(await escribirDescripcion(PEDIDO)).toEqual({ texto: `${palabras(30)}.\n\n${palabras(30)}` });
   const [url, init] = red.mock.calls[0];
   expect(url).toBe("https://ia.test/v1beta/interactions");
   const cuerpo = JSON.parse(String(init?.body));
@@ -53,9 +53,16 @@ it("anota el motivo aunque el error llegue dentro de una lista", async () => {
   expect(console.error).toHaveBeenCalledWith("Falló la IA:", 400, 400, "API key not valid.");
 });
 
-it.each([19, 91])("con %i palabras prueba una vez más", async (n) => {
-  red.mockResolvedValueOnce(respuesta([salida(palabras(n))])).mockResolvedValueOnce(respuesta([salida(palabras(20))]));
-  expect(await escribirDescripcion(PEDIDO)).toEqual({ texto: palabras(20) });
+it.each([49, 91])("con %i palabras prueba una vez más", async (n) => {
+  red.mockResolvedValueOnce(respuesta([salida(palabras(n))])).mockResolvedValueOnce(respuesta([salida(palabras(50))]));
+  expect(await escribirDescripcion(PEDIDO)).toEqual({ texto: palabras(50) });
+  const cuerpo = JSON.parse(String(red.mock.calls[1][1]?.body));
+  expect(JSON.parse(cuerpo.input)).toMatchObject({ version_anterior: palabras(n), palabras_version_anterior: n });
+});
+
+it("si ninguno respeta el largo, se queda con el más cercano", async () => {
+  red.mockResolvedValueOnce(respuesta([salida(palabras(45))])).mockResolvedValueOnce(respuesta([salida(palabras(30))]));
+  expect(await escribirDescripcion(PEDIDO)).toEqual({ texto: palabras(45) });
 });
 
 it("si el segundo intento falla, se queda con el primero", async () => {
