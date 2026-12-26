@@ -65,8 +65,13 @@ export async function generarDescripcion(p: PedidoDescripcion): Promise<{ error:
   const claves = limpio(p?.claves, DESCRIPCION_MAXIMA);
   if (!claves) return { error: "Escribí primero algunas palabras clave." };
   if (await superaLimite("LIMITE_IA", "panel")) return { error: "Generaste varias descripciones seguidas. Esperá un minuto y probá de nuevo." };
-  const texto = await escribirDescripcion({ claves, nombre: limpio(p.nombre, 120), categoria: limpio(p.categoria, 40) });
-  return texto ? { error: null, texto } : { error: "No se pudo generar la descripción. Probá de nuevo en un rato, o escribila a mano." };
+  const r = await escribirDescripcion({ claves, nombre: limpio(p.nombre, 120), categoria: limpio(p.categoria, 40) });
+  if ("texto" in r) return { error: null, texto: r.texto };
+  return {
+    error: r.falla === "limite"
+      ? "Se llegó al límite de uso gratis de la IA. Probá más tarde o mañana, o escribila a mano."
+      : "No se pudo generar la descripción. Probá de nuevo en un rato, o escribila a mano.",
+  };
 }
 
 export async function guardarProducto(id: string | null, datos: DatosProducto): Promise<{ error: string } | { error: null; id: string }> {

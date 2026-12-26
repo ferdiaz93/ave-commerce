@@ -46,7 +46,7 @@ Sin confirmar todavía:
 - La devolución parcial y el contracargo, que se probaron solo simulados.
 - Los emails a clientes, que necesitan un dominio propio.
 - Una compra con plata real.
-- Las descripciones con IA usando Claude real: calidad de los textos y costo ([pasos](integraciones.md#claude-descripciones-con-ia)).
+- Las descripciones con IA desde el panel publicado, y el límite diario de Gemini ([pasos](integraciones.md#gemini-descripciones-con-ia)).
 
 ## Qué falta
 

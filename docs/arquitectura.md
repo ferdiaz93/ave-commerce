@@ -9,7 +9,7 @@ flowchart LR
   CF <--> MP[Mercado Pago]
   CF --> MG[Mailgun]
   CF --> CA[MiCorreo]
-  CF --> IA[Claude: descripciones]
+  CF --> IA[Gemini: descripciones]
   Dueña -- sube fotos --> CL[Cloudinary]
   CL -- fotos y videos --> Cliente
 ```

@@ -10,7 +10,7 @@ Cada servicio, dónde se configura, qué variables usa y qué conviene saber par
 | Mercado Pago | Cobros | `src/lib/mercado-pago.ts` |
 | Mailgun | Emails de pedidos | `src/lib/emails.ts` |
 | MiCorreo | Cotizar envíos | `src/lib/micorreo.ts` |
-| Claude | Escribir descripciones desde palabras clave | `src/lib/descripcion-ia.ts` |
+| Gemini | Escribir descripciones desde palabras clave | `src/lib/descripcion-ia.ts` |
 | WhatsApp | Consultas, comprobantes y entrega | `src/lib/sitio.ts` |
 
 Las cuentas están a nombre de Fernando. Mercado Pago tiene que pasar a la dueña antes de vender, porque ahí llega la plata.
@@ -108,36 +108,37 @@ Las cuentas están a nombre de Fernando. Mercado Pago tiene que pasar a la dueñ
 
 El plan y las reglas están en [envios.md](envios.md).
 
-## Claude (descripciones con IA)
+## Gemini (descripciones con IA)
 
-**Configurar:** crear una cuenta en la [consola de Claude](https://platform.claude.com), cargar saldo en **Billing** y crear una clave en **API Keys**. Es una cuenta aparte de claude.ai.
+**Configurar:** entrar a [Google AI Studio](https://aistudio.google.com/api-keys) con una cuenta de Google y crear una clave. No pide tarjeta. Si aparece **Verification needed**, se verifica el proyecto escaneando un código con el celular.
 
 | Variable | Qué es |
 | --- | --- |
-| `ANTHROPIC_API_KEY` | Clave secreta, solo en el servidor. Vacía, el botón no aparece |
+| `GEMINI_API_KEY` | Clave secreta, solo en el servidor. Vacía, el botón no aparece |
 
 **Para tener en cuenta:**
-- Usa Claude Haiku 5.5. El modelo y las instrucciones de estilo están al principio de `src/lib/descripcion-ia.ts`.
-- Se le mandan las palabras clave, el nombre y la categoría del producto. Ningún dato de clientes.
+- Usa Gemini 3.5 Flash-Lite. El modelo y las instrucciones de estilo están al principio de `src/lib/descripcion-ia.ts`.
+- Se le mandan las palabras clave, el nombre y la categoría del producto. En el plan gratis Google puede usar esos datos para mejorar sus productos, y pueden leerlos personas: **nunca mandar datos de clientes**.
+- Los textos van de 20 a 90 palabras. Si Gemini no respeta el largo se le pide una vez más. El color se menciona solo si está en las palabras clave.
 - El texto queda en el campo para revisarlo. No se guarda hasta tocar **Guardar cambios**.
 - Las instrucciones le piden no inventar telas ni medidas, pero puede equivocarse: hay que leerlo antes de guardar.
-- Si falla (sin saldo, clave inválida, sin conexión), el panel avisa y el producto se puede guardar igual. El motivo queda en los registros de Cloudflare.
+- Si falla (clave inválida, límite gratis, sin conexión), el panel avisa y el producto se puede guardar igual. El motivo queda en los registros de Cloudflare.
 
-**Cómo se cobra** (consultado el 26 de diciembre de 2026):
-- Es saldo prepago. La tarjeta se cobra al cargar saldo, no por cada texto.
-- La carga mínima es de USD 5, más los impuestos que apliquen. Vence al año y no se devuelve.
-- Cada texto descuenta unos USD 0,0004 del saldo. Es una estimación: falta medirla con textos reales.
-- Si el saldo se termina, el botón avisa que no pudo generar y no se cobra nada más.
-- La recarga automática tiene que quedar **apagada** en **Billing**. Encendida, cobra sola cuando baja el saldo.
-- Paga quien es titular de la cuenta.
+**Costo** (consultado el 26 de diciembre de 2026):
+- El plan gratis no cobra ni la entrada ni la salida, y no hay saldo que cargar.
+- Permite 15 pedidos por minuto (medido el 26 de diciembre de 2026); el panel corta antes, en 10. También hay un límite por día, que se ve en [AI Studio](https://aistudio.google.com/rate-limit). El diario se renueva a la medianoche de California. Al llegar, el botón avisa y no se cobra nada.
+- No activar la facturación (**Set up billing**) en ese proyecto: pasa al plan pago, unos USD 0,17 cada 100 descripciones.
+- Google puede cambiar los límites o los modelos gratis.
 
-**Cómo probarlo** (pendiente, hasta ahora se probó con una IA simulada):
-1. Cargar el saldo, crear la clave y ponerla en `.env.local` como `ANTHROPIC_API_KEY`.
+**Qué se probó con Gemini real:** unos 30 textos, llamando a la función sin pasar por el panel. Tardan entre 1 y 5 segundos. Cuantas más palabras clave, mejor sale: con una sola, el texto es genérico. Con las primeras instrucciones llegó a inventar bolsillos; se reforzaron y no volvió a pasar.
+
+**Cómo probarlo en el panel** (pendiente):
+1. Crear la clave y ponerla en `.env.local` como `GEMINI_API_KEY`.
 2. Correr `npm run dev`, entrar al panel y abrir un producto. Si ya estaba corriendo, reiniciarlo. Usa la base real: no tocar **Guardar cambios** si es solo una prueba.
 3. Escribir palabras clave reales y tocar **Generar con IA**. Probar con varias prendas, y también con muy pocas palabras.
-4. Revisar en cada texto que no invente telas, medidas, talles ni colores, que use voseo y que no pase de 90 palabras.
+4. Revisar en cada texto que no invente telas, medidas, talles ni colores, que use voseo que tenga entre 20 y 90 palabras y que no nombre colores que no se escribieron.
 5. Probar **Generar otra** y **Volver a lo que escribí**.
-6. Mirar en la consola de Claude cuánto se gastó y corregir la estimación de arriba.
+6. Mirar en AI Studio el límite diario y anotarlo arriba.
 7. Si está bien, publicar con `npm run deploy` y repetir una prueba en el sitio.
 
 ## WhatsApp
@@ -152,4 +153,4 @@ Para escribirle a un cliente desde el panel, `celularWhatsapp()` (`src/lib/pedid
 
 ## Cómo probar sin tocar los servicios reales
 
-`MERCADO_PAGO_API`, `MAILGUN_API`, `MICORREO_API` y `ANTHROPIC_BASE_URL` cambian la dirección de esos servicios. Apuntándolas a un servidor propio se pueden simular rechazos, caídas y devoluciones. En producción, `MERCADO_PAGO_API` va siempre vacía.
+`MERCADO_PAGO_API`, `MAILGUN_API`, `MICORREO_API` y `GEMINI_API` cambian la dirección de esos servicios. Apuntándolas a un servidor propio se pueden simular rechazos, caídas y devoluciones. En producción, `MERCADO_PAGO_API` va siempre vacía.
