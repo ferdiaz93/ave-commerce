@@ -110,7 +110,7 @@ El plan y las reglas están en [envios.md](envios.md).
 
 ## Claude (descripciones con IA)
 
-**Configurar:** crear una cuenta en la [consola de Claude](https://platform.claude.com), cargar saldo en **Billing** y crear una clave en **API Keys**. Es una cuenta aparte de claude.ai. Conviene dejar apagada la recarga automática: así el gasto nunca supera lo cargado.
+**Configurar:** crear una cuenta en la [consola de Claude](https://platform.claude.com), cargar saldo en **Billing** y crear una clave en **API Keys**. Es una cuenta aparte de claude.ai.
 
 | Variable | Qué es |
 | --- | --- |
@@ -121,8 +121,24 @@ El plan y las reglas están en [envios.md](envios.md).
 - Se le mandan las palabras clave, el nombre y la categoría del producto. Ningún dato de clientes.
 - El texto queda en el campo para revisarlo. No se guarda hasta tocar **Guardar cambios**.
 - Las instrucciones le piden no inventar telas ni medidas, pero puede equivocarse: hay que leerlo antes de guardar.
-- Costo estimado: unos USD 0,04 cada 100 descripciones, con una carga mínima de USD 5 que vence al año. Precios consultados el 26 de diciembre de 2026.
 - Si falla (sin saldo, clave inválida, sin conexión), el panel avisa y el producto se puede guardar igual. El motivo queda en los registros de Cloudflare.
+
+**Cómo se cobra** (consultado el 26 de diciembre de 2026):
+- Es saldo prepago. La tarjeta se cobra al cargar saldo, no por cada texto.
+- La carga mínima es de USD 5, más los impuestos que apliquen. Vence al año y no se devuelve.
+- Cada texto descuenta unos USD 0,0004 del saldo. Es una estimación: falta medirla con textos reales.
+- Si el saldo se termina, el botón avisa que no pudo generar y no se cobra nada más.
+- La recarga automática tiene que quedar **apagada** en **Billing**. Encendida, cobra sola cuando baja el saldo.
+- Paga quien es titular de la cuenta.
+
+**Cómo probarlo** (pendiente, hasta ahora se probó con una IA simulada):
+1. Cargar el saldo, crear la clave y ponerla en `.env.local` como `ANTHROPIC_API_KEY`.
+2. Correr `npm run dev`, entrar al panel y abrir un producto. Si ya estaba corriendo, reiniciarlo. Usa la base real: no tocar **Guardar cambios** si es solo una prueba.
+3. Escribir palabras clave reales y tocar **Generar con IA**. Probar con varias prendas, y también con muy pocas palabras.
+4. Revisar en cada texto que no invente telas, medidas, talles ni colores, que use voseo y que no pase de 90 palabras.
+5. Probar **Generar otra** y **Volver a lo que escribí**.
+6. Mirar en la consola de Claude cuánto se gastó y corregir la estimación de arriba.
+7. Si está bien, publicar con `npm run deploy` y repetir una prueba en el sitio.
 
 ## WhatsApp
 
