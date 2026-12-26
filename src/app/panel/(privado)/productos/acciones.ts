@@ -2,8 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { borrarDeCloudinary, permisoDeSubida, subidaValida } from "@/lib/cloudinary";
+import { escribirDescripcion, type PedidoDescripcion } from "@/lib/descripcion-ia";
+import { superaLimite } from "@/lib/limite";
 import { PRECIO_MAXIMO } from "@/lib/precios";
-import { crearSlug, datosParaGuardar, esUuid, revisarProducto, type Categoria, type DatosProducto, type Medio } from "@/lib/producto";
+import { crearSlug, DESCRIPCION_MAXIMA, datosParaGuardar, esUuid, revisarProducto, type Categoria, type DatosProducto, type Medio } from "@/lib/producto";
 import { exigirAdmin } from "@/lib/sesion";
 
 const REINTENTAR = "No se pudo guardar. Revisá tu conexión y probá de nuevo.";
@@ -54,6 +56,17 @@ export async function crearCategoria(nombre: string): Promise<{ error: string } 
 export async function pedirPermisoDeSubida() {
   await exigirAdmin();
   return permisoDeSubida();
+}
+
+/** Solo propone un texto: no guarda nada. */
+export async function generarDescripcion(p: PedidoDescripcion): Promise<{ error: string } | { error: null; texto: string }> {
+  await exigirAdmin();
+  const limpio = (v: unknown, maximo: number) => (typeof v === "string" ? v.trim().slice(0, maximo) : "");
+  const claves = limpio(p?.claves, DESCRIPCION_MAXIMA);
+  if (!claves) return { error: "Escribí primero algunas palabras clave." };
+  if (await superaLimite("LIMITE_IA", "panel")) return { error: "Generaste varias descripciones seguidas. Esperá un minuto y probá de nuevo." };
+  const texto = await escribirDescripcion({ claves, nombre: limpio(p.nombre, 120), categoria: limpio(p.categoria, 40) });
+  return texto ? { error: null, texto } : { error: "No se pudo generar la descripción. Probá de nuevo en un rato, o escribila a mano." };
 }
 
 export async function guardarProducto(id: string | null, datos: DatosProducto): Promise<{ error: string } | { error: null; id: string }> {

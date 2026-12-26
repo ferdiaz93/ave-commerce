@@ -1,6 +1,8 @@
 import { esPeso } from "./envio";
 import { PRECIO_MAXIMO, revisarPrecios } from "./precios";
 
+export const DESCRIPCION_MAXIMA = 4000;
+
 export type Categoria = { id: string; nombre: string; slug: string };
 export type Color = { nombre: string; hex: string };
 export type Medio = {
@@ -54,7 +56,7 @@ const repetidos = (l: string[]) => new Set(l.map((x) => x.toLowerCase())).size !
 export function revisarProducto(d: DatosProducto): string | null {
   if (!d || typeof d !== "object") return "No se pudieron leer los datos.";
   if (!esTexto(d.nombre, 120) || !d.nombre.trim()) return "Escribí el nombre del producto.";
-  if (!esTexto(d.descripcion, 4000)) return "La descripción es demasiado larga.";
+  if (!esTexto(d.descripcion, DESCRIPCION_MAXIMA)) return "La descripción es demasiado larga.";
   if (!esUuid(d.categoriaId)) return "Elegí una categoría.";
   if (!esPrecio(d.minorista)) return "Escribí el precio por menor, por ejemplo 38.900.";
   if (!esPrecio(d.mayorista)) return "Escribí el precio por mayor, por ejemplo 27.200.";

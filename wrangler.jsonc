@@ -12,9 +12,11 @@
     { "binding": "NEXT_TAG_CACHE_KV", "id": "f6ef41ef7cb94b0486361ccef8cf410f" }
   ],
   // Por minuto y desde la misma conexión: 10 pedidos o intentos de pago, y 20 consultas de envío.
+  // LIMITE_IA: 10 descripciones por minuto desde el panel.
   "ratelimits": [
     { "name": "LIMITE_PEDIDOS", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
-    { "name": "LIMITE_ENVIOS", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } }
+    { "name": "LIMITE_ENVIOS", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } },
+    { "name": "LIMITE_IA", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } }
   ],
   // Para ver en Cloudflare si alguna página supera el límite de CPU del plan gratuito.
   "observability": { "enabled": true }

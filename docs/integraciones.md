@@ -10,6 +10,7 @@ Cada servicio, dónde se configura, qué variables usa y qué conviene saber par
 | Mercado Pago | Cobros | `src/lib/mercado-pago.ts` |
 | Mailgun | Emails de pedidos | `src/lib/emails.ts` |
 | MiCorreo | Cotizar envíos | `src/lib/micorreo.ts` |
+| Claude | Escribir descripciones desde palabras clave | `src/lib/descripcion-ia.ts` |
 | WhatsApp | Consultas, comprobantes y entrega | `src/lib/sitio.ts` |
 
 Las cuentas están a nombre de Fernando. Mercado Pago tiene que pasar a la dueña antes de vender, porque ahí llega la plata.
@@ -39,6 +40,7 @@ Las cuentas están a nombre de Fernando. Mercado Pago tiene que pasar a la dueñ
 | --- | --- |
 | `NEXT_INC_CACHE_KV` y `NEXT_TAG_CACHE_KV` | Páginas armadas y avisos de cuáles rehacer |
 | `LIMITE_PEDIDOS` y `LIMITE_ENVIOS` | Hasta 10 intentos de compra y 20 consultas de envío por minuto desde la misma conexión |
+| `LIMITE_IA` | Hasta 10 descripciones con IA por minuto en el panel |
 | `observability` | Registros y consumo |
 
 **Para tener en cuenta:**
@@ -106,6 +108,22 @@ Las cuentas están a nombre de Fernando. Mercado Pago tiene que pasar a la dueñ
 
 El plan y las reglas están en [envios.md](envios.md).
 
+## Claude (descripciones con IA)
+
+**Configurar:** crear una cuenta en la [consola de Claude](https://platform.claude.com), cargar saldo en **Billing** y crear una clave en **API Keys**. Es una cuenta aparte de claude.ai. Conviene dejar apagada la recarga automática: así el gasto nunca supera lo cargado.
+
+| Variable | Qué es |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Clave secreta, solo en el servidor. Vacía, el botón no aparece |
+
+**Para tener en cuenta:**
+- Usa Claude Haiku 5.5. El modelo y las instrucciones de estilo están al principio de `src/lib/descripcion-ia.ts`.
+- Se le mandan las palabras clave, el nombre y la categoría del producto. Ningún dato de clientes.
+- El texto queda en el campo para revisarlo. No se guarda hasta tocar **Guardar cambios**.
+- Las instrucciones le piden no inventar telas ni medidas, pero puede equivocarse: hay que leerlo antes de guardar.
+- Costo estimado: unos USD 0,04 cada 100 descripciones, con una carga mínima de USD 5 que vence al año. Precios consultados el 26 de diciembre de 2026.
+- Si falla (sin saldo, clave inválida, sin conexión), el panel avisa y el producto se puede guardar igual. El motivo queda en los registros de Cloudflare.
+
 ## WhatsApp
 
 No es una integración con API: son links `wa.me` con el mensaje ya escrito, gratis y sin configuración.
@@ -118,4 +136,4 @@ Para escribirle a un cliente desde el panel, `celularWhatsapp()` (`src/lib/pedid
 
 ## Cómo probar sin tocar los servicios reales
 
-`MERCADO_PAGO_API`, `MAILGUN_API` y `MICORREO_API` cambian la dirección de esos servicios. Apuntándolas a un servidor propio se pueden simular rechazos, caídas y devoluciones. En producción, `MERCADO_PAGO_API` va siempre vacía.
+`MERCADO_PAGO_API`, `MAILGUN_API`, `MICORREO_API` y `ANTHROPIC_BASE_URL` cambian la dirección de esos servicios. Apuntándolas a un servidor propio se pueden simular rechazos, caídas y devoluciones. En producción, `MERCADO_PAGO_API` va siempre vacía.

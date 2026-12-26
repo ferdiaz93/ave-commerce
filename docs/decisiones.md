@@ -52,6 +52,9 @@ El cliente paga en la página de Mercado Pago, así la tienda nunca ve datos de 
 ### Mailgun en lugar de Resend
 El plan inicial era Resend. Se cambió porque ya había una cuenta de Mailgun y su plan gratis alcanza.
 
+### Claude Haiku para las descripciones
+Es el modelo más barato de Claude y la tarea es corta. La IA solo propone el texto: la dueña lo revisa y lo guarda. Cambiar de modelo es una línea.
+
 ### El panel no devuelve plata
 Solo muestra lo que se devolvió desde Mercado Pago. Un botón que mueve dinero es un riesgo que no se justifica para pocas devoluciones.
 

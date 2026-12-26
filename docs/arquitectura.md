@@ -9,6 +9,7 @@ flowchart LR
   CF <--> MP[Mercado Pago]
   CF --> MG[Mailgun]
   CF --> CA[MiCorreo]
+  CF --> IA[Claude: descripciones]
   Dueña -- sube fotos --> CL[Cloudinary]
   CL -- fotos y videos --> Cliente
 ```
@@ -30,7 +31,7 @@ Es una sola aplicación de Next.js (App Router, TypeScript, Tailwind) que corre 
 Dentro de `src/lib` hay dos clases de archivos:
 
 - **Reglas sin claves** (`carrito`, `pedido`, `precios`, `producto`, `envio`, `ajustes`): las usan el navegador y el servidor, así las dos partes calculan igual.
-- **Solo servidor**, marcados con `server-only` (`pedidos`, `mercado-pago`, `micorreo`, `cotizacion`, `emails`, `cloudinary`, `configuracion`, `tienda`, `sesion`, `limite`, y `servidor` y `servicio` dentro de `supabase`): si uno se importa por error desde el navegador, la compilación falla.
+- **Solo servidor**, marcados con `server-only` (`pedidos`, `mercado-pago`, `micorreo`, `cotizacion`, `descripcion-ia`, `emails`, `cloudinary`, `configuracion`, `tienda`, `sesion`, `limite`, y `servidor` y `servicio` dentro de `supabase`): si uno se importa por error desde el navegador, la compilación falla.
 
 ## Base de datos
 

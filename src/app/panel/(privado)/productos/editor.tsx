@@ -10,14 +10,15 @@ import { estilos } from "@/app/estilos";
 import { Fichas } from "../../fichas";
 import { Interruptor } from "../../interruptor";
 import { crearCategoria, guardarProducto } from "./acciones";
+import { Descripcion } from "./descripcion";
 import { Fotos } from "./fotos";
 import { TallesYColores } from "./talles-y-colores";
 
 type Inicial = Omit<DatosProducto, "minorista" | "mayorista"> & { minorista: number | null; mayorista: number | null };
 const texto = (n: number | null) => (n === null ? "" : mostrarPrecio(n));
 
-export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActivas }: {
-  id: string | null; titulo: string; inicial: Inicial; categorias: Categoria[]; fotosActivas: boolean;
+export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActivas, iaActiva }: {
+  id: string | null; titulo: string; inicial: Inicial; categorias: Categoria[]; fotosActivas: boolean; iaActiva: boolean;
 }) {
   const router = useRouter();
   // Con los envíos apagados el peso no se pide ni se toca.
@@ -32,6 +33,7 @@ export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActiva
   const aviso = useRef<HTMLParagraphElement>(null);
   const [guardando, setGuardando] = useState(false);
   const [subiendo, setSubiendo] = useState(false);
+  const [generando, setGenerando] = useState(false);
   const [tocado, setTocado] = useState(false);
 
   function cambiar(parte: Partial<typeof d>) {
@@ -84,7 +86,7 @@ export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActiva
         >
           Volver sin guardar
         </Link>
-        <BotonGuardar guardando={guardando} subiendo={subiendo} />
+        <BotonGuardar guardando={guardando} subiendo={subiendo} generando={generando} />
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_400px] lg:gap-16">
@@ -93,10 +95,11 @@ export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActiva
             Nombre
             <input className={estilos.campo} value={d.nombre} maxLength={120} onChange={(e) => cambiar({ nombre: e.target.value })} />
           </label>
-          <label className={estilos.etiqueta}>
-            Descripción
-            <textarea className={`${estilos.campo} h-auto py-3`} rows={4} maxLength={4000} value={d.descripcion} onChange={(e) => cambiar({ descripcion: e.target.value })} />
-          </label>
+          <Descripcion
+            valor={d.descripcion} alCambiar={(descripcion) => cambiar({ descripcion })} iaActiva={iaActiva}
+            nombre={d.nombre} categoria={categorias.find((c) => c.id === d.categoriaId)?.nombre ?? ""}
+            generando={generando} alGenerar={setGenerando}
+          />
           <fieldset className="flex flex-col gap-2.5">
             <legend className="mb-2.5 font-semibold">Categoría</legend>
             {categorias.length > 0 && (
@@ -148,16 +151,16 @@ export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActiva
 
       <div className="flex flex-col items-start gap-4 border-t border-linea pt-6">
         {error && <p ref={aviso} role="alert" className={estilos.error}>{error.texto}</p>}
-        <BotonGuardar guardando={guardando} subiendo={subiendo} />
+        <BotonGuardar guardando={guardando} subiendo={subiendo} generando={generando} />
       </div>
     </form>
   );
 }
 
-function BotonGuardar({ guardando, subiendo }: { guardando: boolean; subiendo: boolean }) {
+function BotonGuardar({ guardando, subiendo, generando }: { guardando: boolean; subiendo: boolean; generando: boolean }) {
   return (
-    <button className={`${estilos.principal} grow md:grow-0`} disabled={guardando || subiendo}>
-      {subiendo ? "Subiendo fotos…" : guardando ? "Guardando…" : "Guardar cambios"}
+    <button className={`${estilos.principal} grow md:grow-0`} disabled={guardando || subiendo || generando}>
+      {subiendo ? "Subiendo fotos…" : generando ? "Generando texto…" : guardando ? "Guardando…" : "Guardar cambios"}
     </button>
   );
 }

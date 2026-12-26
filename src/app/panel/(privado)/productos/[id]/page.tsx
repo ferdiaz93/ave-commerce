@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cloudinaryListo } from "@/lib/cloudinary";
+import { iaLista } from "@/lib/descripcion-ia";
 import { enviosHabilitados } from "@/lib/micorreo";
 import { claveVariante, esUuid, type Categoria, type Color, type Medio } from "@/lib/producto";
 import { exigirAdmin } from "@/lib/sesion";
@@ -41,7 +42,7 @@ export default async function PaginaEditar({ params }: { params: Promise<{ id: s
 
   return (
     <Editor
-      id={id} titulo={`Editar ${p.nombre}`} categorias={cat.data as Categoria[]} fotosActivas={cloudinaryListo()}
+      id={id} titulo={`Editar ${p.nombre}`} categorias={cat.data as Categoria[]} fotosActivas={cloudinaryListo()} iaActiva={iaLista()}
       inicial={{
         nombre: p.nombre, descripcion: p.descripcion, categoriaId: p.categoria_id ?? "",
         minorista: p.precio_minorista, mayorista: p.precio_mayorista, oferta: p.precio_oferta,
