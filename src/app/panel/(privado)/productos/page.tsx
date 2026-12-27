@@ -15,7 +15,7 @@ type Registro = {
 };
 
 export default async function PaginaProductos({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { ver, guardado, ajustados } = await searchParams;
+  const { ver, guardado, ajustados, eliminado } = await searchParams;
   const { supabase } = await exigirAdmin();
   const [cat, prod] = await Promise.all([
     supabase.from("categorias").select("id,nombre,slug").order("orden"),
@@ -46,6 +46,7 @@ export default async function PaginaProductos({ searchParams }: { searchParams: 
         <Link href="/panel/productos/nuevo" className={`${estilos.principal} grow md:grow-0`}>Agregar producto</Link>
       </div>
       {recien && <p role="status" className={estilos.aviso}>Guardaste {recien.nombre}.</p>}
+      {eliminado === "1" && <p role="status" className={estilos.aviso}>Eliminaste el producto.</p>}
       {typeof ajustados === "string" && /^\d+$/.test(ajustados) && (
         <p role="status" className={estilos.aviso}>{ajustados === "1" ? "Cambiaste los precios de 1 producto." : `Cambiaste los precios de ${ajustados} productos.`}</p>
       )}

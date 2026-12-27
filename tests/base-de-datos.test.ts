@@ -69,6 +69,10 @@ describe("usuaria con sesión que no es administradora", () => {
     const filas = await como("authenticated", "update productos set precio_minorista = 99999 returning id", OTRA);
     expect(filas).toHaveLength(0);
   });
+  it("no elimina productos", async () => {
+    expect(await como("authenticated", "delete from productos returning id", OTRA)).toHaveLength(0);
+    await expect(como("anon", "delete from productos")).rejects.toThrow(/permission denied/);
+  });
   it("no puede darse permiso de administradora", async () => {
     await expect(
       como("authenticated", `insert into administradoras (user_id) values ('${OTRA}')`, OTRA),
@@ -202,8 +206,10 @@ describe("reglas de los datos", () => {
     await expect(db.query("update productos set precio_minorista = null, precio_mayorista = null, precio_oferta = null")).rejects.toThrow(/algun_precio/);
     await expect(db.query("update productos set precio_minorista = null where precio_oferta is not null")).rejects.toThrow(/oferta_con_minorista/);
   });
-  it("conserva el detalle del pedido al borrar el producto", async () => {
-    await db.query("delete from productos where slug = 'buzo-zorzal'");
+  it("al eliminar un producto borra lo suyo y conserva el detalle del pedido", async () => {
+    const [{ id }] = await como<{ id: string }>("authenticated", "delete from productos where slug = 'buzo-zorzal' returning id", ADMIN);
+    for (const tabla of ["variantes", "producto_medios"])
+      expect((await db.query(`select id from ${tabla} where producto_id = '${id}'`)).rows).toEqual([]);
     const { rows } = await db.query("select producto_id, producto_nombre, precio_unitario from pedido_items");
     expect(rows).toEqual([{ producto_id: null, producto_nombre: "Buzo Zorzal", precio_unitario: 38900 }]);
   });

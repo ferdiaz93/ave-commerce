@@ -9,6 +9,8 @@
   --color-niebla: #edf2f6;
   --color-benteveo: #f8cf2c;
   --color-linea: #cbd5df;
+  /* Solo para acciones que no se pueden deshacer. No está en Figma. */
+  --color-rojo: #b3261e;
   --font-sans: var(--font-familjen), system-ui, sans-serif;
 }
 

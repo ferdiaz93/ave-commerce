@@ -11,6 +11,7 @@ import { Fichas } from "../../fichas";
 import { Interruptor } from "../../interruptor";
 import { crearCategoria, guardarProducto } from "./acciones";
 import { Descripcion } from "./descripcion";
+import { Eliminar } from "./eliminar";
 import { Fotos } from "./fotos";
 import { TallesYColores } from "./talles-y-colores";
 import { AYUDA_PRECIOS, VACIO } from "./textos-precios";
@@ -157,6 +158,12 @@ export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActiva
         {error && <p ref={aviso} role="alert" className={estilos.error}>{error.texto}</p>}
         <BotonGuardar guardando={guardando} subiendo={subiendo} generando={generando} />
       </div>
+
+      {id && (
+        <div className="mt-8 border-t border-linea pt-6">
+          <Eliminar id={id} nombre={inicial.nombre} deshabilitado={guardando || subiendo || generando} />
+        </div>
+      )}
     </form>
   );
 }

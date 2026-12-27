@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { borrarDeCloudinary, permisoDeSubida, subidaValida } from "@/lib/cloudinary";
 import { escribirDescripcion, type PedidoDescripcion } from "@/lib/descripcion-ia";
 import { superaLimite } from "@/lib/limite";
@@ -9,6 +10,16 @@ import { crearSlug, DESCRIPCION_MAXIMA, datosParaGuardar, esUuid, revisarProduct
 import { exigirAdmin } from "@/lib/sesion";
 
 const REINTENTAR = "No se pudo guardar. Revisá tu conexión y probá de nuevo.";
+
+const NO_SE_ELIMINO = "No se pudo eliminar. Revisá tu conexión y probá de nuevo.";
+
+type Archivo = Pick<Medio, "cloudinary_id" | "tipo">;
+
+/** Se llama cuando la base ya cambió: si falla, solo sobra un archivo en Cloudinary. */
+async function borrarArchivos(archivos: Archivo[]) {
+  const borrados = await Promise.allSettled(archivos.map(borrarDeCloudinary));
+  for (const b of borrados) if (b.status === "rejected") console.error("No se borró un archivo de Cloudinary:", b.reason);
+}
 
 /** Hace que la tienda vuelva a armar sus páginas con los datos nuevos. */
 const actualizarTienda = () => revalidatePath("/", "layout");
@@ -85,7 +96,7 @@ export async function guardarProducto(id: string | null, datos: DatosProducto): 
   const problema = revisarProducto(datos);
   if (problema) return { error: problema };
 
-  let anteriores: Pick<Medio, "cloudinary_id" | "tipo">[] = [];
+  let anteriores: Archivo[] = [];
   if (id) {
     const { data, error } = await supabase.from("producto_medios").select("cloudinary_id,tipo").eq("producto_id", id);
     if (error) return { error: explicar(error) };
@@ -100,12 +111,32 @@ export async function guardarProducto(id: string | null, datos: DatosProducto): 
 
   actualizarTienda();
 
-  // El producto ya quedó guardado: si falla el borrado, solo sobra un archivo.
   const actuales = new Set(datos.medios.map((m) => m.cloudinary_id));
   const quitados = anteriores.filter((m) => !actuales.has(m.cloudinary_id));
-  const borrados = await Promise.allSettled(quitados.map(borrarDeCloudinary));
-  for (const b of borrados) if (b.status === "rejected") console.error("No se borró un archivo de Cloudinary:", b.reason);
+  await borrarArchivos(quitados);
   return { error: null, id: guardado as string };
+}
+
+/** Borra el producto con sus talles, colores, fotos y videos. Los pedidos guardan su propia copia y no cambian. */
+export async function eliminarProducto(id: string): Promise<{ error: string }> {
+  const { supabase } = await exigirAdmin();
+  if (!esUuid(id)) return { error: NO_SE_ELIMINO };
+  // Hay que leer los archivos antes: al borrar el producto se pierde la lista.
+  const medios = await supabase.from("producto_medios").select("cloudinary_id,tipo").eq("producto_id", id);
+  if (medios.error) {
+    explicar(medios.error);
+    return { error: NO_SE_ELIMINO };
+  }
+  const { data, error } = await supabase.from("productos").delete().eq("id", id).select("id");
+  if (error) {
+    explicar(error);
+    return { error: NO_SE_ELIMINO };
+  }
+  if (!data.length) return { error: "Ese producto ya no existe. Volvé a la lista." };
+  actualizarTienda();
+  await borrarArchivos(medios.data as Archivo[]);
+  // Se sale desde el servidor: la pantalla de este producto ya no existe.
+  redirect("/panel/productos?eliminado=1");
 }
 
 export type Ajuste = { porcentaje: number; categoriaId: string | null; minorista: boolean; mayorista: boolean };

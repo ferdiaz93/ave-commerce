@@ -5,6 +5,8 @@ export const estilos = {
   etiqueta: "flex flex-col gap-1.5 font-semibold",
   principal:
     "inline-flex h-13 items-center justify-center rounded-lg bg-tinta px-6 text-center font-semibold text-blanco disabled:opacity-60",
+  peligro:
+    "inline-flex h-13 items-center justify-center rounded-lg bg-rojo px-6 text-center font-semibold text-blanco disabled:opacity-60",
   secundario:
     "inline-flex h-13 items-center justify-center rounded-lg border-[1.5px] border-tinta bg-blanco px-6 text-center font-semibold disabled:opacity-60",
   ficha: "inline-flex h-11 items-center rounded-full border-[1.5px] px-4 font-semibold whitespace-nowrap",

@@ -67,4 +67,4 @@ Solo muestra lo que se devolvió desde Mercado Pago. Un botón que mueve dinero 
 - **Los permisos van en la base**, además de en las pantallas.
 - **Las claves van en `.env.local`.** Las que empiezan con `NEXT_PUBLIC_` las ve cualquiera.
 - **La dirección de un producto no cambia al editarlo**, para no romper links compartidos.
-- **El pedido guarda una copia de nombre y precio**, para no cambiar si después se edita el producto.
+- **El pedido guarda una copia de nombre y precio**, para no cambiar si después se edita o se elimina el producto.

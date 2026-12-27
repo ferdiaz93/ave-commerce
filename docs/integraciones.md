@@ -63,10 +63,12 @@ Las cuentas están a nombre de Fernando. Mercado Pago tiene que pasar a la dueñ
 1. El navegador achica la foto (2000 px como máximo) y pide un permiso al servidor.
 2. La sube directo a Cloudinary con ese permiso.
 3. Al guardar, el servidor comprueba con la firma de Cloudinary que el archivo se haya subido a esta cuenta.
-4. Lo que se quita del producto se borra también de Cloudinary, después de guardar.
+4. Lo que se quita del producto se borra también de Cloudinary, después de guardar. Al eliminar un producto desde el panel se borran todos sus archivos.
 
 **Para tener en cuenta:**
 - Límites del panel: 20 archivos por producto, 10 MB por foto y 50 MB por video.
+- Borrar un producto a mano en Supabase deja sus archivos sueltos en Cloudinary: hacerlo siempre desde el panel. También queda suelto lo que se sube y no se guarda.
+- El plan gratis da 25 créditos: cada uno vale 1 GB guardado, 1 GB visto o 1.000 transformaciones. El uso se ve en la consola de Cloudinary, y avisa por email cerca del límite.
 - El tamaño y el recorte se piden en la dirección de cada foto (`miniatura()`).
 - La miniatura de un video necesita `f_jpg`; sin eso Cloudinary devuelve el video.
 
