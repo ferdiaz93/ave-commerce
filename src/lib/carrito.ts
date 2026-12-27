@@ -1,13 +1,12 @@
 /** Reglas de precio del carrito. Sin React ni navegador, para usarlas también en el servidor. */
 
-export type ProductoCarrito = {
+import { precioPrincipal, type Precios } from "./precios";
+
+export type ProductoCarrito = Precios & {
   id: string;
   slug: string;
   nombre: string;
   foto: string | null;
-  minorista: number;
-  mayorista: number;
-  oferta: number | null;
   minimoMayorista: number;
   /** Combinaciones que hay, con la clave de claveVariante(). */
   hay: string[];
@@ -18,11 +17,13 @@ export const CANTIDAD_MAXIMA = 999;
 export const mismoRenglon = (a: Omit<Renglon, "cantidad">, b: Omit<Renglon, "cantidad">) =>
   a.productoId === b.productoId && a.color === b.color && a.talle === b.talle;
 
-type Precios = Pick<ProductoCarrito, "minorista" | "mayorista" | "oferta" | "minimoMayorista">;
-
-/** El mínimo se cuenta por producto, sumando sus talles y colores. */
-export function precioUnitario(p: Precios, cantidad: number) {
+/**
+ * El mínimo se cuenta por producto, sumando sus talles y colores. Lo que solo se
+ * vende por mayor tiene siempre ese precio, pero no se puede comprar sin llegar al mínimo.
+ */
+export function precioUnitario(p: Precios & { minimoMayorista: number }, cantidad: number) {
   const porMenor = p.oferta ?? p.minorista;
+  if (p.mayorista === null || porMenor === null) return precioPrincipal(p);
   return cantidad >= p.minimoMayorista ? Math.min(p.mayorista, porMenor) : porMenor;
 }
 
@@ -46,19 +47,24 @@ export function calcularCarrito(renglones: Renglon[], catalogo: ProductoCarrito[
   const productos = [...grupos.values()].map((g) => {
     const unitario = precioUnitario(g.producto, g.cantidad);
     const porMayor = precioUnitario(g.producto, g.producto.minimoMayorista);
+    const { minorista, mayorista, minimoMayorista } = g.producto;
     return {
       ...g,
       unitario,
       subtotal: unitario * g.cantidad,
-      esPorMayor: g.cantidad >= g.producto.minimoMayorista,
+      esPorMayor: mayorista !== null && (minorista === null || g.cantidad >= minimoMayorista),
       /** Cuántas faltan para pagar menos, o null si ya se llegó o no conviene. */
       faltan: porMayor < unitario ? g.producto.minimoMayorista - g.cantidad : null,
       porMayor,
+      /** Cuántas faltan para poder comprarlo, si solo se vende por mayor. Null si ya se puede. */
+      faltanParaMinimo: minorista === null && g.cantidad < minimoMayorista ? minimoMayorista - g.cantidad : null,
     };
   });
   return {
     productos,
     noDisponibles,
+    /** Hay algo que solo se vende por mayor y no llega al mínimo: así no se puede comprar. */
+    faltaMinimo: productos.some((g) => g.faltanParaMinimo !== null),
     cantidad: productos.reduce((n, g) => n + g.cantidad, 0),
     total: productos.reduce((n, g) => n + g.subtotal, 0),
   };

@@ -16,7 +16,7 @@ export default async function PaginaComoComprar() {
       <h2>Elegí las prendas</h2>
       <p>Entrá al producto, elegí color y talle, y agregalo al carrito. Los talles tachados no están disponibles en ese color.</p>
       <h2>Precio por mayor</h2>
-      <p>Cada producto dice desde cuántas prendas vale el precio por mayor. Se cuentan las prendas de ese producto, y podés mezclar talles y colores. El carrito aplica el precio solo.</p>
+      <p>Los productos que se venden por mayor dicen desde cuántas prendas vale ese precio. Se cuentan las prendas de ese producto, y podés mezclar talles y colores. El carrito aplica el precio solo. Algunos se venden únicamente por mayor: para comprarlos hay que llegar a ese mínimo.</p>
       <h2>Pagá</h2>
       <p>Dejás tu nombre, tu celular y tu email, y elegís {envios && "cómo recibirlo y "}cómo pagar: con Mercado Pago o por transferencia. Si transferís, mandanos el comprobante por WhatsApp.</p>
       <h2>Recibí tu pedido</h2>

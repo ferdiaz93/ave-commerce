@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { miniatura } from "@/lib/medios";
-import { mostrarPrecio } from "@/lib/precios";
+import { mostrarPrecio, precioPrincipal } from "@/lib/precios";
 import { linkWhatsapp, URL_SITIO } from "@/lib/sitio";
 import { leerTienda, paraCarrito } from "@/lib/tienda";
 import { GRILLA, paraTarjeta, Tarjeta } from "../../tarjeta";
@@ -21,7 +21,7 @@ async function buscar({ params }: Props) {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const p = await buscar(props);
-  const description = p.descripcion.replace(/\s+/g, " ").slice(0, 155) || `${p.nombre} a ${mostrarPrecio(p.oferta ?? p.minorista)}.`;
+  const description = p.descripcion.replace(/\s+/g, " ").slice(0, 155) || `${p.nombre} a ${mostrarPrecio(precioPrincipal(p))}.`;
   const url = `/producto/${p.slug}`;
   return {
     title: p.nombre, description, alternates: { canonical: url },

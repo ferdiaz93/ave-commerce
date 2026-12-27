@@ -1,5 +1,5 @@
 import { esPeso } from "./envio";
-import { PRECIO_MAXIMO, revisarPrecios } from "./precios";
+import { revisarPrecios, type Precios } from "./precios";
 
 export const DESCRIPCION_MAXIMA = 4000;
 
@@ -11,13 +11,10 @@ export type Medio = {
   /** Comprobante de Cloudinary; solo lo traen los archivos recién subidos. */
   comprobante?: { version: number; firma: string };
 };
-export type DatosProducto = {
+export type DatosProducto = Precios & {
   nombre: string;
   descripcion: string;
   categoriaId: string;
-  minorista: number;
-  mayorista: number;
-  oferta: number | null;
   /** Desde cuántas prendas de este producto vale el precio por mayor. */
   minimoMayorista: number;
   /** En gramos. Null: vale el de la categoría. Sin definir, con los envíos apagados: se conserva el que tenía. */
@@ -48,7 +45,6 @@ export function crearSlug(nombre: string) {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const esUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
-const esPrecio = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0 && (v as number) <= PRECIO_MAXIMO;
 const esTexto = (v: unknown, max: number): v is string => typeof v === "string" && v.length <= max;
 const repetidos = (l: string[]) => new Set(l.map((x) => x.toLowerCase())).size !== l.length;
 
@@ -58,9 +54,6 @@ export function revisarProducto(d: DatosProducto): string | null {
   if (!esTexto(d.nombre, 120) || !d.nombre.trim()) return "Escribí el nombre del producto.";
   if (!esTexto(d.descripcion, DESCRIPCION_MAXIMA)) return "La descripción es demasiado larga.";
   if (!esUuid(d.categoriaId)) return "Elegí una categoría.";
-  if (!esPrecio(d.minorista)) return "Escribí el precio por menor, por ejemplo 38.900.";
-  if (!esPrecio(d.mayorista)) return "Escribí el precio por mayor, por ejemplo 27.200.";
-  if (d.oferta !== null && !esPrecio(d.oferta)) return "Revisá la oferta, o dejala vacía.";
   const precios = revisarPrecios(d);
   if (precios) return precios;
   if (!Number.isInteger(d.minimoMayorista) || d.minimoMayorista < 2 || d.minimoMayorista > 1000)

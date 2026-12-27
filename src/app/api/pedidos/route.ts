@@ -24,6 +24,8 @@ export async function POST(request: Request) {
   const carrito = calcularCarrito(r.pedido.renglones, catalogo);
   if (carrito.noDisponibles.length)
     return Response.json({ error: "Una prenda se acaba de agotar. Revisá el pedido antes de seguir.", catalogo }, { status: 409 });
+  if (carrito.faltaMinimo)
+    return Response.json({ error: "Una prenda se vende solo por mayor y no llega al mínimo. Revisá el carrito antes de seguir.", catalogo }, { status: 409 });
   if (carrito.total !== r.pedido.total)
     return Response.json({ error: `Cambió un precio y ahora el total es ${mostrarPrecio(carrito.total)}. Revisá el pedido antes de seguir.`, catalogo }, { status: 409 });
 

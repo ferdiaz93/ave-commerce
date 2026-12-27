@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { mostrarPrecio } from "@/lib/precios";
+import { mostrarPrecio, type Precios } from "@/lib/precios";
 import { estilos } from "@/app/estilos";
 import { Interruptor } from "../../interruptor";
 import { cambiarVisible } from "./acciones";
@@ -10,9 +10,8 @@ import { EditarPrecio } from "./editar-precio";
 
 const SIN_CONEXION = "No se pudo guardar. Revisá tu conexión y probá de nuevo.";
 
-export function FilaProducto(p: {
+export function FilaProducto(p: Precios & {
   id: string; nombre: string; categoria: string; foto: string | null; visible: boolean;
-  minorista: number; mayorista: number; oferta: number | null;
 }) {
   const [visible, setVisible] = useState(p.visible);
   const [error, setError] = useState("");
@@ -68,11 +67,11 @@ export function FilaProducto(p: {
   );
 }
 
-function Precio({ etiqueta, valor }: { etiqueta: string; valor: number }) {
+function Precio({ etiqueta, valor }: { etiqueta: string; valor: number | null }) {
   return (
     <p>
       <span className="block text-sm text-tinta-suave lg:sr-only">{etiqueta} </span>
-      <span className="font-semibold">{mostrarPrecio(valor)}</span>
+      {valor === null ? <span className="text-tinta-suave">No se vende</span> : <span className="font-semibold">{mostrarPrecio(valor)}</span>}
     </p>
   );
 }

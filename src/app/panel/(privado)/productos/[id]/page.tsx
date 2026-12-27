@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Editar producto" };
 
 type Registro = {
   nombre: string; descripcion: string; categoria_id: string | null; visible: boolean;
-  precio_minorista: number; precio_mayorista: number; precio_oferta: number | null;
+  precio_minorista: number | null; precio_mayorista: number | null; precio_oferta: number | null;
   minimo_mayorista: number; destacado: boolean; peso_gramos: number | null;
   variantes: { talle: string; color: string; color_hex: string | null; disponible: boolean; orden: number }[];
   producto_medios: { cloudinary_id: string; tipo: Medio["tipo"]; orden: number }[];

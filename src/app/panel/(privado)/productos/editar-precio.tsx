@@ -1,15 +1,18 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { leerPrecio, mostrarPrecio, revisarPrecios, type Precios } from "@/lib/precios";
+import { leerPrecios, mostrarPrecio, revisarPrecios, type Precios } from "@/lib/precios";
 import { estilos } from "@/app/estilos";
 import { guardarPrecios } from "./acciones";
+import { AYUDA_PRECIOS, VACIO } from "./textos-precios";
 
 const CAMPOS = [
   { clave: "minorista", etiqueta: "Por menor" },
   { clave: "mayorista", etiqueta: "Por mayor" },
   { clave: "oferta", etiqueta: "Oferta por menor (opcional)" },
 ] as const;
+
+const texto = (n: number | null) => (n === null ? "" : mostrarPrecio(n));
 
 export function EditarPrecio({ id, nombre, precios, alGuardar }: { id: string; nombre: string; precios: Precios; alGuardar: () => void }) {
   const [abierta, setAbierta] = useState(false);
@@ -29,8 +32,7 @@ function Ventana({ id, nombre, precios, alCerrar, alGuardar }: {
   const ventana = useRef<HTMLDialogElement>(null);
   const titulo = useId();
   const [textos, setTextos] = useState({
-    minorista: mostrarPrecio(precios.minorista), mayorista: mostrarPrecio(precios.mayorista),
-    oferta: precios.oferta === null ? "" : mostrarPrecio(precios.oferta),
+    minorista: texto(precios.minorista), mayorista: texto(precios.mayorista), oferta: texto(precios.oferta),
   });
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
@@ -45,11 +47,8 @@ function Ventana({ id, nombre, precios, alCerrar, alGuardar }: {
   }
 
   async function guardar() {
-    const minorista = leerPrecio(textos.minorista), mayorista = leerPrecio(textos.mayorista);
-    const oferta = textos.oferta.trim() ? leerPrecio(textos.oferta) : null;
-    if (minorista === null || mayorista === null) return setError("Escribí los precios en pesos, sin centavos. Por ejemplo, 38.900.");
-    if (textos.oferta.trim() && oferta === null) return setError("Revisá la oferta, o dejala vacía.");
-    const nuevos = { minorista, mayorista, oferta };
+    const nuevos = leerPrecios(textos);
+    if ("error" in nuevos) return setError(nuevos.error);
     const problema = revisarPrecios(nuevos);
     if (problema) return setError(problema);
     setError("");
@@ -81,11 +80,12 @@ function Ventana({ id, nombre, precios, alCerrar, alGuardar }: {
           <label key={clave} className={estilos.etiqueta}>
             {etiqueta}
             <input
-              className={estilos.campo} inputMode="numeric" autoComplete="off" readOnly={guardando} value={textos[clave]}
+              placeholder={VACIO[clave]} className={estilos.campo} inputMode="numeric" autoComplete="off" readOnly={guardando} value={textos[clave]}
               onFocus={(e) => e.currentTarget.select()} onChange={(e) => setTextos((x) => ({ ...x, [clave]: e.target.value }))}
             />
           </label>
         ))}
+        <p className="text-sm text-tinta-suave">{AYUDA_PRECIOS}</p>
         {error && <p role="alert" className={estilos.error}>{error}</p>}
         <div className="flex flex-wrap gap-3">
           <button className={`${estilos.principal} grow`} disabled={guardando}>{guardando ? "Guardando…" : "Guardar precios"}</button>

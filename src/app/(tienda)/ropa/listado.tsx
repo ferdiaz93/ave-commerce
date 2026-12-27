@@ -1,12 +1,11 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import { precioPrincipal } from "@/lib/precios";
 import { GRILLA, Tarjeta, type DatosTarjeta } from "../tarjeta";
 
 export type Prenda = DatosTarjeta & { tallesQueHay: string[] };
 type Props = { prendas: Prenda[]; talles: string[] };
-
-const precio = (p: Prenda) => p.oferta ?? p.minorista;
 
 /** Lee los filtros de la dirección, para que sirvan el botón "atrás" y los links compartidos. */
 export function ListadoConFiltros(props: Props) {
@@ -24,8 +23,8 @@ function cambiar(clave: string, valor: string | null) {
 export function Listado({ prendas, talles, talle, orden }: Props & { talle: string | null; orden: string | null }) {
   const elegido = talle && talles.includes(talle) ? talle : null;
   const lista = elegido ? prendas.filter((p) => p.tallesQueHay.includes(elegido)) : [...prendas];
-  if (orden === "menor") lista.sort((a, b) => precio(a) - precio(b));
-  if (orden === "mayor") lista.sort((a, b) => precio(b) - precio(a));
+  if (orden === "menor") lista.sort((a, b) => precioPrincipal(a) - precioPrincipal(b));
+  if (orden === "mayor") lista.sort((a, b) => precioPrincipal(b) - precioPrincipal(a));
 
   return (
     <>

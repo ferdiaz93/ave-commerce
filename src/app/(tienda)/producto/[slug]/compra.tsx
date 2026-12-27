@@ -19,6 +19,7 @@ export function Compra({ producto: p, talles, colores, whatsapp }: {
   const faltan = talles.filter((t) => !hay(color, t));
   const agotado = p.hay.length === 0;
   const antes = p.minimoMayorista - 1;
+  const lasDos = p.minorista !== null && p.mayorista !== null;
 
   function elegirColor(nuevo: string) {
     setColor(nuevo);
@@ -33,18 +34,18 @@ export function Compra({ producto: p, talles, colores, whatsapp }: {
 
   return (
     <>
-      <dl className="grid grid-cols-2 overflow-hidden rounded-lg">
-        <div className="flex flex-col gap-0.5 bg-niebla p-4">
-          <dt className="font-semibold">Por menor</dt>
+      <dl className={`grid overflow-hidden rounded-lg ${lasDos ? "grid-cols-2" : ""}`}>
+        {p.minorista !== null && <div className="flex flex-col gap-0.5 bg-niebla p-4">
+          <dt className="font-semibold">{lasDos ? "Por menor" : "Precio"}</dt>
           <dd className="text-[28px] leading-8 font-bold tracking-tight">{mostrarPrecio(p.oferta ?? p.minorista)}</dd>
           {p.oferta !== null && <dd className="text-sm"><s><span className="sr-only">Antes </span>{mostrarPrecio(p.minorista)}</s></dd>}
-          <dd className="text-sm">{antes === 1 ? "Llevando 1 prenda" : `De 1 a ${antes} prendas`}</dd>
-        </div>
-        <div className="flex flex-col gap-0.5 bg-benteveo p-4">
-          <dt className="font-semibold">Por mayor</dt>
+          {lasDos && <dd className="text-sm">{antes === 1 ? "Llevando 1 prenda" : `De 1 a ${antes} prendas`}</dd>}
+        </div>}
+        {p.mayorista !== null && <div className="flex flex-col gap-0.5 bg-benteveo p-4">
+          <dt className="font-semibold">{lasDos ? "Por mayor" : "Solo por mayor"}</dt>
           <dd className="text-[28px] leading-8 font-bold tracking-tight">{mostrarPrecio(p.mayorista)}</dd>
-          <dd className="text-sm">Desde {p.minimoMayorista} prendas de este producto</dd>
-        </div>
+          <dd className="text-sm">Desde {p.minimoMayorista} prendas de este producto{!lasDos && ". Podés mezclar talles y colores"}</dd>
+        </div>}
       </dl>
 
       <fieldset>
@@ -89,7 +90,7 @@ export function Compra({ producto: p, talles, colores, whatsapp }: {
           {aviso === "falta" && <p className={estilos.error}>Elegí un talle para agregarlo.</p>}
           {aviso === "agregado" && (
             <p className={`${estilos.aviso} flex flex-wrap justify-between gap-x-4`}>
-              <span>Agregaste {color.toLowerCase()}, talle {talle}.</span>
+              <span>Agregaste {color.toLowerCase()}, talle {talle}.{p.minorista === null && ` Se vende desde ${p.minimoMayorista} prendas: podés sumar más en el carrito.`}</span>
               <Link href="/carrito" className="underline">Ver el carrito</Link>
             </p>
           )}

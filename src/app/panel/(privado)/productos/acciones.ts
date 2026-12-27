@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { borrarDeCloudinary, permisoDeSubida, subidaValida } from "@/lib/cloudinary";
 import { escribirDescripcion, type PedidoDescripcion } from "@/lib/descripcion-ia";
 import { superaLimite } from "@/lib/limite";
-import { PRECIO_MAXIMO, revisarPrecios, type Precios } from "@/lib/precios";
+import { revisarPrecios, type Precios } from "@/lib/precios";
 import { crearSlug, DESCRIPCION_MAXIMA, datosParaGuardar, esUuid, revisarProducto, type Categoria, type DatosProducto, type Medio } from "@/lib/producto";
 import { exigirAdmin } from "@/lib/sesion";
 
@@ -22,9 +22,7 @@ function explicar(error: { code?: string; message: string }) {
 
 export async function guardarPrecios(id: string, p: Precios) {
   const { supabase } = await exigirAdmin();
-  const esPrecio = (v: unknown) => Number.isInteger(v) && (v as number) > 0 && (v as number) <= PRECIO_MAXIMO;
-  if (!esUuid(id) || !esPrecio(p?.minorista) || !esPrecio(p.mayorista) || (p.oferta !== null && !esPrecio(p.oferta)))
-    return { error: "Revisá los precios: alguno no es válido." };
+  if (!esUuid(id) || !p) return { error: REINTENTAR };
   const problema = revisarPrecios(p);
   if (problema) return { error: problema };
   const { data, error } = await supabase
@@ -113,8 +111,8 @@ export async function guardarProducto(id: string | null, datos: DatosProducto): 
 export type Ajuste = { porcentaje: number; categoriaId: string | null; minorista: boolean; mayorista: boolean };
 export type FilaAjuste = {
   id: string; nombre: string; valido: boolean;
-  minorista_antes: number; minorista_despues: number;
-  mayorista_antes: number; mayorista_despues: number;
+  minorista_antes: number | null; minorista_despues: number | null;
+  mayorista_antes: number | null; mayorista_despues: number | null;
   oferta_antes: number | null; oferta_despues: number | null;
 };
 

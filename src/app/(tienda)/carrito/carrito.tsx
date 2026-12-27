@@ -78,7 +78,12 @@ export function Carrito({ catalogo, ofreceEnvios }: { catalogo: ProductoCarrito[
                 )}
               </div>
             )}
-            {g.esPorMayor && <p className="mx-4 rounded-lg bg-niebla px-4 py-3 font-semibold">{g.producto.nombre} ya tiene precio por mayor.</p>}
+            {g.faltanParaMinimo !== null && (
+              <p role="status" className={`${estilos.error} mx-4`}>
+                {g.producto.nombre} se vende desde {g.producto.minimoMayorista} prendas. Sumá {prendas(g.faltanParaMinimo)} más para poder comprar, mezclando talles y colores si querés.
+              </p>
+            )}
+            {g.esPorMayor && g.producto.minorista !== null && <p className="mx-4 rounded-lg bg-niebla px-4 py-3 font-semibold">{g.producto.nombre} ya tiene precio por mayor.</p>}
           </li>
         ))}
       </ul>
@@ -87,7 +92,9 @@ export function Carrito({ catalogo, ofreceEnvios }: { catalogo: ProductoCarrito[
         <div className="flex flex-col gap-3 px-4 pt-2">
           <p className="flex flex-wrap justify-between gap-x-4 text-[19px] leading-6 font-semibold"><span>Total ({prendas(c.cantidad)})</span><span>{mostrarPrecio(c.total)}</span></p>
           <p className="text-sm text-tinta-suave">{ofreceEnvios ? "El envío se calcula en el próximo paso." : "La entrega la coordinamos por WhatsApp después de la compra."}</p>
-          <Link href="/comprar" className={estilos.principal}>Comprar</Link>
+          {c.faltaMinimo
+            ? <p className="font-semibold">Para comprar, completá el mínimo o quitá esa prenda.</p>
+            : <Link href="/comprar" className={estilos.principal}>Comprar</Link>}
           <Link href="/ropa" className={estilos.secundario}>Seguir mirando</Link>
         </div>
       )}

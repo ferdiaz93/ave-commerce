@@ -10,6 +10,7 @@ Qué se eligió, por qué, y qué haría cambiar de idea.
 | Precio por menor y por mayor en cada producto, iguales para todos sus talles y colores | Así trabaja ella | Si algún talle empieza a costar distinto |
 | Cada producto define su mínimo por mayor (6 si no se cambia) | Varía según la prenda | |
 | El mínimo suma talles y colores de un mismo producto, sin mezclar productos | Regla fácil de explicar y de calcular | Si los revendedores piden surtido |
+| Un producto puede venderse solo por menor o solo por mayor: se deja vacío el otro precio. Lo que es solo por mayor exige llegar a su mínimo para comprar | No todo se vende de las dos formas | |
 | Un pedido puede mezclar precios por menor y por mayor | Sale de la regla anterior. La lista se guarda en cada prenda | |
 | La oferta aplica solo al precio por menor | Supuesto, falta confirmarlo con la dueña | |
 | Mismo precio con los dos medios de pago | Más simple para empezar | Si quiere premiar la transferencia |

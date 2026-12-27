@@ -100,7 +100,7 @@ export function FormularioPrecios({ categorias }: { categorias: Categoria[] }) {
         {problema ? <p>{problema}</p>
           : !vista ? <p>Calculando…</p>
           : vista.error ? <p role="alert" className="font-semibold">{vista.error}</p>
-          : filas.length === 0 ? <p>No hay productos en esta categoría.</p>
+          : filas.length === 0 ? <p>No hay productos con ese precio para cambiar.</p>
           : (
             <>
               {mal.length > 0 && (
@@ -115,7 +115,7 @@ export function FormularioPrecios({ categorias }: { categorias: Categoria[] }) {
                       <p className="font-semibold break-words">{f.nombre}</p>
                       <dl>
                         {precio !== "por-mayor" && <Cambio etiqueta="Por menor" antes={f.minorista_antes} despues={f.minorista_despues} />}
-                        {precio !== "por-mayor" && f.oferta_antes !== null && <Cambio etiqueta="Oferta" antes={f.oferta_antes} despues={f.oferta_despues!} />}
+                        {precio !== "por-mayor" && <Cambio etiqueta="Oferta" antes={f.oferta_antes} despues={f.oferta_despues} />}
                         {precio !== "por-menor" && <Cambio etiqueta="Por mayor" antes={f.mayorista_antes} despues={f.mayorista_despues} />}
                       </dl>
                     </li>
@@ -143,7 +143,8 @@ function Pregunta({ texto, children }: { texto: string; children: React.ReactNod
   );
 }
 
-function Cambio({ etiqueta, antes, despues }: { etiqueta: string; antes: number; despues: number }) {
+function Cambio({ etiqueta, antes, despues }: { etiqueta: string; antes: number | null; despues: number | null }) {
+  if (antes === null || despues === null) return null;
   return (
     <div className="grid grid-cols-[1fr_auto] gap-3">
       <dt className="text-tinta-suave">{etiqueta}</dt>

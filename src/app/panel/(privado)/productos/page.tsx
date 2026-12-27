@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Productos" };
 
 type Registro = {
   id: string; nombre: string; visible: boolean; categoria_id: string | null;
-  precio_minorista: number; precio_mayorista: number; precio_oferta: number | null;
+  precio_minorista: number | null; precio_mayorista: number | null; precio_oferta: number | null;
   producto_medios: (Pick<Medio, "cloudinary_id" | "tipo"> & { orden: number })[];
 };
 

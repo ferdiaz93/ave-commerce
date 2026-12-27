@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { leerEntero } from "@/lib/envio";
-import { leerPrecio, mostrarPrecio } from "@/lib/precios";
+import { leerPrecio, leerPrecios, mostrarPrecio } from "@/lib/precios";
 import { claveVariante, revisarProducto, type Categoria, type DatosProducto } from "@/lib/producto";
 import { estilos } from "@/app/estilos";
 import { Fichas } from "../../fichas";
@@ -13,12 +13,12 @@ import { crearCategoria, guardarProducto } from "./acciones";
 import { Descripcion } from "./descripcion";
 import { Fotos } from "./fotos";
 import { TallesYColores } from "./talles-y-colores";
+import { AYUDA_PRECIOS, VACIO } from "./textos-precios";
 
-type Inicial = Omit<DatosProducto, "minorista" | "mayorista"> & { minorista: number | null; mayorista: number | null };
 const texto = (n: number | null) => (n === null ? "" : mostrarPrecio(n));
 
 export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActivas, iaActiva }: {
-  id: string | null; titulo: string; inicial: Inicial; categorias: Categoria[]; fotosActivas: boolean; iaActiva: boolean;
+  id: string | null; titulo: string; inicial: DatosProducto; categorias: Categoria[]; fotosActivas: boolean; iaActiva: boolean;
 }) {
   const router = useRouter();
   // Con los envíos apagados el peso no se pide ni se toca.
@@ -27,6 +27,7 @@ export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActiva
     ...inicial, minorista: texto(inicial.minorista), mayorista: texto(inicial.mayorista), oferta: texto(inicial.oferta),
     minimoMayorista: String(inicial.minimoMayorista), peso: String(inicial.peso ?? ""),
   }));
+  const conMayor = d.mayorista.trim() !== "";
   const [categorias, setCategorias] = useState(iniciales);
   // Un objeto nuevo por intento, para volver a mostrar el aviso aunque el error sea el mismo.
   const [error, setError] = useState<{ texto: string } | null>(null);
@@ -54,15 +55,17 @@ export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActiva
   }, [error]);
 
   async function guardar() {
-    const oferta = d.oferta.trim() ? leerPrecio(d.oferta) : null;
+    const precios = leerPrecios(d);
+    if ("error" in precios) return setError({ texto: precios.error });
     const combinaciones = new Set(d.colores.flatMap((c) => d.talles.map((t) => claveVariante(c.nombre, t))));
     const datos: DatosProducto = {
-      ...d, minorista: leerPrecio(d.minorista) ?? 0, mayorista: leerPrecio(d.mayorista) ?? 0, oferta,
-      minimoMayorista: /^\d{1,4}$/.test(d.minimoMayorista.trim()) ? Number(d.minimoMayorista) : 0,
+      ...d, ...precios,
+      // Si no se vende por mayor no se pide: se conserva el que tenía.
+      minimoMayorista: !conMayor ? inicial.minimoMayorista : /^\d{1,4}$/.test(d.minimoMayorista.trim()) ? Number(d.minimoMayorista) : 0,
       peso: conPeso ? (d.peso.trim() ? leerEntero(d.peso) ?? 0 : null) : undefined,
       noHay: d.noHay.filter((k) => combinaciones.has(k)),
     };
-    const problema = d.oferta.trim() && oferta === null ? "Revisá la oferta, o dejala vacía." : revisarProducto(datos);
+    const problema = revisarProducto(datos);
     if (problema) return setError({ texto: problema });
     setError(null);
     setGuardando(true);
@@ -108,25 +111,26 @@ export function Editor({ id, titulo, inicial, categorias: iniciales, fotosActiva
             <NuevaCategoria alCrear={(c) => { setCategorias((l) => [...l, c]); cambiar({ categoriaId: c.id }); }} />
           </fieldset>
           <div className="grid gap-4 sm:grid-cols-3">
-            {([["minorista", "Precio por menor", ""], ["mayorista", "Precio por mayor", ""], ["oferta", "Oferta (opcional)", "Sin oferta"]] as const).map(([k, etiqueta, vacio]) => (
+            {([["minorista", "Precio por menor"], ["mayorista", "Precio por mayor"], ["oferta", "Oferta por menor"]] as const).map(([k, etiqueta]) => (
               <label key={k} className={estilos.etiqueta}>
                 {etiqueta}
                 <input
-                  className={estilos.campo} inputMode="numeric" autoComplete="off" placeholder={vacio} value={d[k]}
+                  className={estilos.campo} inputMode="numeric" autoComplete="off" placeholder={VACIO[k]} value={d[k]}
                   onChange={(e) => cambiar({ [k]: e.target.value })}
                   onBlur={() => { const n = leerPrecio(d[k]); if (n !== null) setD((x) => ({ ...x, [k]: mostrarPrecio(n) })); }}
                 />
               </label>
             ))}
+            <p className="text-sm text-tinta-suave sm:col-span-3">{AYUDA_PRECIOS}</p>
           </div>
-          <label className="flex flex-wrap items-center gap-x-3 gap-y-2 font-semibold">
-            El precio por mayor vale desde
+          {conMayor && <label className="flex flex-wrap items-center gap-x-3 gap-y-2 font-semibold">
+            {d.minorista.trim() ? "El precio por mayor vale desde" : "Se vende desde"}
             <input
               className={`${estilos.campo} w-20! text-center`} inputMode="numeric" autoComplete="off" maxLength={4} value={d.minimoMayorista}
               onChange={(e) => cambiar({ minimoMayorista: e.target.value })}
             />
             prendas de este producto
-          </label>
+          </label>}
           {conPeso && <label className={estilos.etiqueta}>
             Peso en gramos (opcional)
             <input className={`${estilos.campo} max-w-40`} inputMode="numeric" autoComplete="off" maxLength={6} value={d.peso} onChange={(e) => cambiar({ peso: e.target.value })} />

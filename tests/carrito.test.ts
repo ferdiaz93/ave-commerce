@@ -30,6 +30,19 @@ describe("carrito", () => {
     expect(precioUnitario({ ...REMERA, oferta: 300 }, 10)).toBe(300);
     expect(calcularCarrito([r("remera", "Rojo", "S", 1)], [{ ...REMERA, oferta: 300 }]).productos[0].faltan).toBeNull();
   });
+  it("sin precio por mayor cobra siempre por menor", () => {
+    const c = calcularCarrito([r("buzo", "Rojo", "S", 20)], [{ ...BUZO, mayorista: null }]);
+    expect(c).toMatchObject({ total: 20000, faltaMinimo: false });
+    expect(c.productos[0]).toMatchObject({ esPorMayor: false, faltan: null, faltanParaMinimo: null });
+  });
+  it("lo que solo se vende por mayor no se puede comprar sin llegar al mínimo", () => {
+    const solo = { ...BUZO, minorista: null };
+    const pocas = calcularCarrito([r("buzo", "Rojo", "S", 4), r("remera", "Rojo", "S", 1)], [solo, REMERA]);
+    expect(pocas.faltaMinimo).toBe(true);
+    expect(pocas.productos[0]).toMatchObject({ unitario: 700, esPorMayor: true, faltan: null, faltanParaMinimo: 2 });
+    const justas = calcularCarrito([r("buzo", "Rojo", "S", 4), r("buzo", "Azul", "M", 2)], [solo]);
+    expect(justas).toMatchObject({ total: 4200, faltaMinimo: false });
+  });
   it("separa lo que ya no hay y no lo cobra", () => {
     const c = calcularCarrito([r("buzo", "Rojo", "M", 1), r("borrado", "Rojo", "S", 1)], [BUZO]);
     expect(c.total).toBe(0);

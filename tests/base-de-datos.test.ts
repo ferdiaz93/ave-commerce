@@ -171,6 +171,24 @@ describe("ajustar_precios", () => {
     await expect(ajustar("100, null, false, true, true")).rejects.toThrow(/mayorista_no_supera/);
     expect(await precios()).toEqual(antes);
   });
+  it("deja vacío el precio que un producto no tiene", async () => {
+    await db.exec("begin");
+    try {
+      await db.exec("update productos set precio_mayorista = null where slug = 'buzo-zorzal'; update productos set precio_minorista = null where slug = 'pantalon-hornero'");
+      await db.query("select set_config('test.uid', $1, true)", [ADMIN]);
+      await db.exec("set local role authenticated");
+      const filas = async (args: string) => (await db.query<Record<string, unknown>>(`select * from ajustar_precios(${args})`)).rows;
+      const porMayor = await filas("10, null, false, true, false");
+      expect(porMayor.map((f) => f.nombre)).not.toContain("Buzo Zorzal");
+      expect(porMayor.map((f) => f.nombre)).toContain("Pantalón Hornero");
+      expect((await filas("10, null, true, true, true")).every((f) => f.valido)).toBe(true);
+      expect((await precios()).filter((p) => ["buzo-zorzal", "pantalon-hornero"].includes((p as { slug: string }).slug))).toEqual([
+        { slug: "buzo-zorzal", mi: 44000, ma: null, ofe: null }, { slug: "pantalon-hornero", mi: null, ma: 32800, ofe: null },
+      ]);
+    } finally {
+      await db.exec("rollback");
+    }
+  });
   it("rechaza porcentajes absurdos y usuarias sin permiso", async () => {
     await expect(ajustar("0, null, true, true, false")).rejects.toThrow(/fuera de rango/);
     await expect(ajustar("10, null, true, true, true", OTRA)).rejects.toThrow(/Sin permiso/);
@@ -181,6 +199,8 @@ describe("reglas de los datos", () => {
   it("rechaza precios incoherentes", async () => {
     await expect(db.query("update productos set precio_mayorista = precio_minorista + 1")).rejects.toThrow(/mayorista_no_supera/);
     await expect(db.query("update productos set precio_oferta = precio_minorista")).rejects.toThrow(/oferta_menor/);
+    await expect(db.query("update productos set precio_minorista = null, precio_mayorista = null, precio_oferta = null")).rejects.toThrow(/algun_precio/);
+    await expect(db.query("update productos set precio_minorista = null where precio_oferta is not null")).rejects.toThrow(/oferta_con_minorista/);
   });
   it("conserva el detalle del pedido al borrar el producto", async () => {
     await db.query("delete from productos where slug = 'buzo-zorzal'");

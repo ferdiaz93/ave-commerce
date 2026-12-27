@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { miniatura } from "../src/lib/medios";
-import { leerPrecio, mostrarPrecio, revisarPrecios } from "../src/lib/precios";
+import { leerPrecio, leerPrecios, mostrarPrecio, precioPrincipal, revisarPrecios } from "../src/lib/precios";
 import { claveVariante, crearSlug, datosParaGuardar, revisarProducto, type DatosProducto } from "../src/lib/producto";
 
 const BASE: DatosProducto = {
@@ -21,6 +21,19 @@ describe("precios", () => {
     expect(revisarPrecios({ minorista: 100, mayorista: 101, oferta: null })).toMatch(/por mayor/);
     expect(revisarPrecios({ minorista: 100, mayorista: 90, oferta: 100 })).toMatch(/oferta/);
     expect(revisarPrecios({ minorista: 100, mayorista: 90, oferta: 95 })).toBeNull();
+  });
+  it("permite vender de una sola forma, pero no sin precio", () => {
+    expect(revisarPrecios({ minorista: 100, mayorista: null, oferta: 90 })).toBeNull();
+    expect(revisarPrecios({ minorista: null, mayorista: 100, oferta: null })).toBeNull();
+    expect(revisarPrecios({ minorista: null, mayorista: null, oferta: null })).toMatch(/al menos un precio/);
+    expect(revisarPrecios({ minorista: null, mayorista: 100, oferta: 90 })).toMatch(/oferta/);
+    expect(revisarPrecios({ minorista: 0, mayorista: 100, oferta: null })).toMatch(/por menor/);
+    expect(revisarPrecios({ minorista: undefined, mayorista: 100, oferta: null } as never)).toMatch(/por menor/);
+    expect(precioPrincipal({ minorista: null, mayorista: 100, oferta: null })).toBe(100);
+  });
+  it("distingue un campo vacío de uno mal escrito", () => {
+    expect(leerPrecios({ minorista: "38.900", mayorista: " ", oferta: "" })).toEqual({ minorista: 38900, mayorista: null, oferta: null });
+    expect(leerPrecios({ minorista: "", mayorista: "abc", oferta: "" })).toEqual({ error: expect.stringMatching(/por mayor/) });
   });
 });
 

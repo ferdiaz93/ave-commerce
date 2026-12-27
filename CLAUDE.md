@@ -9,7 +9,7 @@ Respondé siempre en español.
 Si contradicen algo de más abajo, vale lo de esta sección.
 
 - **Stock:** por ahora no se manejan cantidades. Cada combinación de talle y color se marca a mano como disponible o no.
-- **Precios:** cada producto tiene precio minorista y mayorista, iguales para todos sus talles y colores. La oferta aplica solo al minorista.
+- **Precios:** cada producto tiene precio minorista y mayorista, iguales para todos sus talles y colores. La oferta aplica solo al minorista. Uno de los dos precios puede quedar vacío: ese producto no se vende de esa forma. Lo que se vende solo por mayor no se puede comprar sin llegar al mínimo del producto.
 - **Regla mayorista:** cada producto define desde cuántas prendas vale el precio por mayor (6 si no se cambia). Se cuentan las prendas de ese producto, sumando talles y colores; no se mezclan productos distintos. Un pedido puede tener productos por menor y por mayor a la vez, así que la lista de precios se guarda en cada prenda (`pedido_items.lista_precios`).
 - **Checkout:** `/comprar` guarda el pedido y `/pedido?id=…` muestra cómo sigue. El precio se recalcula siempre en el servidor. Mismo precio con los dos medios de pago, por ahora.
 - **Mercado Pago:** Checkout Pro vía Orders API, con credenciales de prueba. Un pedido pasa a pagado solo después de consultarle el pago a Mercado Pago y comparar el total. El aviso llega a `/api/mercado-pago`; si no llega, la página del pedido lo confirma igual. Las devoluciones y contracargos quedan anotados en `pedidos.devuelto`; si se devuelve todo antes de entregar, el pedido pasa a cancelado. El panel nunca mueve plata: se devuelve desde la cuenta de Mercado Pago.

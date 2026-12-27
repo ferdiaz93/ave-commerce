@@ -73,7 +73,7 @@ export default async function Inicio() {
       <section className="bg-benteveo px-4 py-10 lg:px-24 lg:py-16">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 md:items-start">
           <h2 className="text-[28px] leading-8 font-bold tracking-tight">¿Comprás para revender?</h2>
-          <p className="max-w-prose">Cada producto dice desde cuántas prendas vale el precio por mayor. Podés mezclar talles y colores, y el carrito lo aplica solo.</p>
+          <p className="max-w-prose">Los productos que se venden por mayor dicen desde cuántas prendas vale ese precio. Podés mezclar talles y colores, y el carrito lo aplica solo.</p>
           <Link href="/ropa" className={estilos.principal}>Ver precios por mayor</Link>
         </div>
       </section>

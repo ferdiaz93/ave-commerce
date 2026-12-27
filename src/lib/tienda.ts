@@ -2,13 +2,14 @@ import "server-only";
 import { cache } from "react";
 import type { ProductoCarrito } from "./carrito";
 import { miniatura } from "./medios";
+import type { Precios } from "./precios";
 import { claveVariante, ordenarTalles, type Categoria, type Color, type Medio } from "./producto";
 import { entornoSupabase } from "./supabase/entorno";
 
-export type Producto = {
+export type Producto = Precios & {
   id: string; nombre: string; slug: string; descripcion: string; destacado: boolean;
   categoria: Categoria | null;
-  minorista: number; mayorista: number; oferta: number | null; minimoMayorista: number;
+  minimoMayorista: number;
   talles: string[]; colores: Color[];
   /** Combinaciones que hay, con la clave de claveVariante(). */
   hay: string[];
@@ -17,7 +18,7 @@ export type Producto = {
 
 type Registro = {
   id: string; nombre: string; slug: string; descripcion: string; destacado: boolean;
-  precio_minorista: number; precio_mayorista: number; precio_oferta: number | null; minimo_mayorista: number;
+  precio_minorista: number | null; precio_mayorista: number | null; precio_oferta: number | null; minimo_mayorista: number;
   categorias: (Categoria & { orden: number }) | null;
   variantes: { talle: string; color: string; color_hex: string | null; disponible: boolean; orden: number }[];
   producto_medios: { cloudinary_id: string; tipo: Medio["tipo"]; orden: number }[];

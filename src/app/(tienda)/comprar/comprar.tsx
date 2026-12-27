@@ -52,6 +52,13 @@ export function Comprar({ catalogoInicial, medios, ofreceEnvios }: { catalogoIni
         <Link href="/ropa" className={estilos.principal}>Ver toda la ropa</Link>
       </div>
     );
+  if (c.faltaMinimo)
+    return (
+      <div className="flex flex-col items-start gap-5">
+        <p>{c.productos.filter((g) => g.faltanParaMinimo !== null).map((g) => `${g.producto.nombre} se vende desde ${g.producto.minimoMayorista} prendas.`).join(" ")} Completá el mínimo en el carrito, o quitá esa prenda.</p>
+        <Link href="/carrito" className={estilos.principal}>Ir al carrito</Link>
+      </div>
+    );
   if (!medios.length) {
     const whatsapp = linkWhatsapp("Hola, quiero hacer una compra.");
     return (
