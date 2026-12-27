@@ -18,7 +18,7 @@ Pantallas de la tienda y del panel en [Figma](https://www.figma.com/design/LuY0j
 Proyecto en Next.js, modelo de datos con permisos en Supabase, ingreso al panel y primera publicación en Cloudflare.
 
 ### Fase 2: panel de productos
-Alta y edición con fotos y video, talles y colores, precio por menor, por mayor y oferta, mostrar u ocultar, y subir o bajar precios por porcentaje viendo antes cómo quedan.
+Alta y edición con fotos y video, talles y colores, precio por menor, por mayor y oferta, mostrar u ocultar, cambiar los precios de un producto desde la lista, y subir o bajar precios por porcentaje viendo antes cómo quedan.
 
 ### Fase 3: tienda pública
 Inicio, catálogo por categoría con filtros, ficha de producto, carrito, páginas fijas y datos para buscadores. Durante esta fase se agregó que cada producto defina desde cuántas prendas vale el precio por mayor.

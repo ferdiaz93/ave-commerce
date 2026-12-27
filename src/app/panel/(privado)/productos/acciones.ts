@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { borrarDeCloudinary, permisoDeSubida, subidaValida } from "@/lib/cloudinary";
 import { escribirDescripcion, type PedidoDescripcion } from "@/lib/descripcion-ia";
 import { superaLimite } from "@/lib/limite";
-import { PRECIO_MAXIMO } from "@/lib/precios";
+import { PRECIO_MAXIMO, revisarPrecios, type Precios } from "@/lib/precios";
 import { crearSlug, DESCRIPCION_MAXIMA, datosParaGuardar, esUuid, revisarProducto, type Categoria, type DatosProducto, type Medio } from "@/lib/producto";
 import { exigirAdmin } from "@/lib/sesion";
 
@@ -20,11 +20,18 @@ function explicar(error: { code?: string; message: string }) {
   return REINTENTAR;
 }
 
-export async function cambiarPrecio(id: string, tipo: "minorista" | "mayorista", valor: number) {
+export async function guardarPrecios(id: string, p: Precios) {
   const { supabase } = await exigirAdmin();
-  if (!esUuid(id) || !Number.isInteger(valor) || valor <= 0 || valor > PRECIO_MAXIMO) return { error: "Ese precio no es válido." };
-  const cambio = tipo === "mayorista" ? { precio_mayorista: valor } : { precio_minorista: valor };
-  const { data, error } = await supabase.from("productos").update(cambio).eq("id", id).select("id");
+  const esPrecio = (v: unknown) => Number.isInteger(v) && (v as number) > 0 && (v as number) <= PRECIO_MAXIMO;
+  if (!esUuid(id) || !esPrecio(p?.minorista) || !esPrecio(p.mayorista) || (p.oferta !== null && !esPrecio(p.oferta)))
+    return { error: "Revisá los precios: alguno no es válido." };
+  const problema = revisarPrecios(p);
+  if (problema) return { error: problema };
+  const { data, error } = await supabase
+    .from("productos")
+    .update({ precio_minorista: p.minorista, precio_mayorista: p.mayorista, precio_oferta: p.oferta })
+    .eq("id", id)
+    .select("id");
   if (error) return { error: explicar(error) };
   if (data.length) actualizarTienda();
   return data.length ? { error: null } : { error: "Ese producto ya no existe. Recargá la página." };

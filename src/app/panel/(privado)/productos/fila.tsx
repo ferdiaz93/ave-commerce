@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
-import { leerPrecio, mostrarPrecio, revisarPrecios } from "@/lib/precios";
+import { useState, useTransition } from "react";
+import { mostrarPrecio } from "@/lib/precios";
 import { estilos } from "@/app/estilos";
 import { Interruptor } from "../../interruptor";
-import { cambiarPrecio, cambiarVisible } from "./acciones";
+import { cambiarVisible } from "./acciones";
+import { EditarPrecio } from "./editar-precio";
 
 const SIN_CONEXION = "No se pudo guardar. Revisá tu conexión y probá de nuevo.";
 
@@ -13,43 +14,30 @@ export function FilaProducto(p: {
   id: string; nombre: string; categoria: string; foto: string | null; visible: boolean;
   minorista: number; mayorista: number; oferta: number | null;
 }) {
-  const [precios, setPrecios] = useState({ minorista: p.minorista, mayorista: p.mayorista });
   const [visible, setVisible] = useState(p.visible);
-  const [mensaje, setMensaje] = useState<{ texto: string; error: boolean } | null>(null);
+  const [error, setError] = useState("");
+  const [preciosGuardados, setPreciosGuardados] = useState(false);
   const [ocupado, empezar] = useTransition();
-
-  async function guardar(tipo: "minorista" | "mayorista", valor: number) {
-    const problema = revisarPrecios({ ...precios, [tipo]: valor, oferta: p.oferta });
-    if (problema) return setMensaje({ texto: problema, error: true }), false;
-    try {
-      const r = await cambiarPrecio(p.id, tipo, valor);
-      if (r.error) return setMensaje({ texto: r.error, error: true }), false;
-    } catch {
-      return setMensaje({ texto: SIN_CONEXION, error: true }), false;
-    }
-    setPrecios((x) => ({ ...x, [tipo]: valor }));
-    setMensaje({ texto: `Precio guardado: ${mostrarPrecio(valor)}.`, error: false });
-    return true;
-  }
 
   function alternar(nuevo: boolean) {
     setVisible(nuevo);
-    setMensaje(null);
+    setError("");
+    setPreciosGuardados(false);
     empezar(async () => {
-      let error: string | null = SIN_CONEXION;
+      let problema: string | null = SIN_CONEXION;
       try {
-        error = (await cambiarVisible(p.id, nuevo)).error;
+        problema = (await cambiarVisible(p.id, nuevo)).error;
       } catch {}
-      if (error) {
+      if (problema) {
         setVisible(!nuevo);
-        setMensaje({ texto: error, error: true });
+        setError(problema);
       }
     });
   }
 
   return (
-    <li className="grid grid-cols-2 items-center gap-x-4 gap-y-3 border-b border-linea py-4 md:grid-cols-[1fr_140px_140px_120px_100px] md:gap-x-6 md:py-3.5">
-      <div className="col-span-2 flex items-center gap-4 md:col-span-1">
+    <li className="grid grid-cols-2 items-center gap-x-4 gap-y-3 border-b border-linea py-4 lg:grid-cols-[1fr_110px_110px_120px_250px] lg:gap-x-6 lg:py-3.5">
+      <div className="col-span-2 flex items-center gap-4 lg:col-span-1">
         <div className="h-17 w-14 shrink-0 overflow-hidden bg-niebla">
           {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary ya entrega la miniatura optimizada */}
           {p.foto && <img src={p.foto} alt="" width={56} height={68} loading="lazy" className="size-full object-cover" />}
@@ -61,71 +49,30 @@ export function FilaProducto(p: {
           </p>
         </div>
       </div>
-      <CampoPrecio etiqueta="Por menor" producto={p.nombre} valor={precios.minorista} guardar={(v) => guardar("minorista", v)} avisar={setMensaje} />
-      <CampoPrecio etiqueta="Por mayor" producto={p.nombre} valor={precios.mayorista} guardar={(v) => guardar("mayorista", v)} avisar={setMensaje} />
-      <div className="flex items-center gap-3">
+      <Precio etiqueta="Por menor" valor={p.minorista} />
+      <Precio etiqueta="Por mayor" valor={p.mayorista} />
+      <div className="col-span-2 flex items-center gap-3 lg:col-span-1">
         <Interruptor encendido={visible} nombre={`${p.nombre} se ve en la tienda`} alCambiar={alternar} ocupado={ocupado} />
-        <span aria-hidden className="text-sm md:hidden">{visible ? "Se ve en la tienda" : "Oculto"}</span>
+        <span aria-hidden className="text-sm lg:hidden">{visible ? "Se ve en la tienda" : "Oculto"}</span>
       </div>
-      <Link href={`/panel/productos/${p.id}`} aria-label={`Editar ${p.nombre}`} className={`${estilos.secundario} h-12 px-4`}>Editar</Link>
-      <p role={mensaje?.error ? "alert" : "status"} className={`col-span-full text-sm font-semibold empty:hidden ${mensaje?.error ? "" : "text-tinta-suave"}`}>{mensaje?.texto}</p>
+      <div className="col-span-2 flex gap-3 *:grow lg:col-span-1">
+        <EditarPrecio
+          id={p.id} nombre={p.nombre} precios={{ minorista: p.minorista, mayorista: p.mayorista, oferta: p.oferta }}
+          alGuardar={() => { setError(""); setPreciosGuardados(true); }}
+        />
+        <Link href={`/panel/productos/${p.id}`} aria-label={`Editar ${p.nombre}`} className={`${estilos.secundario} h-12 px-4`}>Editar</Link>
+      </div>
+      <p role="status" className="col-span-full text-sm font-semibold text-tinta-suave empty:hidden">{preciosGuardados && "Precios guardados."}</p>
+      <p role="alert" className="col-span-full text-sm font-semibold empty:hidden">{error}</p>
     </li>
   );
 }
 
-function CampoPrecio({ etiqueta, producto, valor, guardar, avisar }: {
-  etiqueta: string; producto: string; valor: number;
-  guardar: (valor: number) => Promise<boolean>;
-  avisar: (m: { texto: string; error: boolean } | null) => void;
-}) {
-  const [texto, setTexto] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState(false);
-  const [mal, setMal] = useState(false);
-  const cancelar = useRef(false);
-
-  async function terminar() {
-    if (cancelar.current || texto === null) {
-      cancelar.current = false;
-      setTexto(null);
-      setMal(false);
-      return;
-    }
-    const nuevo = leerPrecio(texto);
-    if (nuevo === null) {
-      setMal(true);
-      return avisar({ texto: "Escribí el precio en pesos, sin centavos. Por ejemplo, 38.900.", error: true });
-    }
-    if (nuevo === valor) {
-      setTexto(null);
-      setMal(false);
-      return avisar(null);
-    }
-    setGuardando(true);
-    const listo = await guardar(nuevo);
-    setGuardando(false);
-    setMal(!listo);
-    if (listo) setTexto(null);
-  }
-
+function Precio({ etiqueta, valor }: { etiqueta: string; valor: number }) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="text-sm text-tinta-suave md:sr-only">{etiqueta}<span className="sr-only"> de {producto}</span></span>
-      <input
-        inputMode="numeric" autoComplete="off" aria-invalid={mal} readOnly={guardando}
-        className={`h-12 w-full rounded-lg border bg-blanco px-4 font-semibold ${mal ? "border-2 border-tinta bg-niebla" : "border-tinta-suave"} ${guardando ? "opacity-60" : ""}`}
-        value={texto ?? mostrarPrecio(valor)}
-        onFocus={(e) => e.currentTarget.select()}
-        onChange={(e) => setTexto(e.target.value)}
-        onBlur={terminar}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-          if (e.key === "Escape") {
-            cancelar.current = true;
-            avisar(null);
-            e.currentTarget.blur();
-          }
-        }}
-      />
-    </label>
+    <p>
+      <span className="block text-sm text-tinta-suave lg:sr-only">{etiqueta} </span>
+      <span className="font-semibold">{mostrarPrecio(valor)}</span>
+    </p>
   );
 }

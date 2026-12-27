@@ -61,26 +61,23 @@ export default async function PaginaProductos({ searchParams }: { searchParams: 
           {lista.length === 0 ? (
             <p className="text-lg">{ver === "ocultos" ? "No tenés productos ocultos: todos se ven en la tienda." : "No hay productos en esta categoría."}</p>
           ) : (
-            <>
-              <p className="text-tinta-suave">Para cambiar un precio, tocá el número y escribí el nuevo. Se guarda solo.</p>
-              <div>
-                <div aria-hidden className="hidden gap-6 py-2 text-sm text-tinta-suave md:grid md:grid-cols-[1fr_140px_140px_120px_100px]">
-                  <span>Producto</span><span>Por menor</span><span>Por mayor</span><span>Se ve en la tienda</span>
-                </div>
-                <ul>
-                  {lista.map((p) => {
-                    const portada = p.producto_medios.sort((a, b) => a.orden - b.orden)[0];
-                    return (
-                      <FilaProducto
-                        key={p.id} id={p.id} nombre={p.nombre} categoria={nombreCategoria.get(p.categoria_id ?? "") ?? "Sin categoría"}
-                        foto={portada ? miniatura(portada, 112, 136) : null} visible={p.visible}
-                        minorista={p.precio_minorista} mayorista={p.precio_mayorista} oferta={p.precio_oferta}
-                      />
-                    );
-                  })}
-                </ul>
+            <div>
+              <div aria-hidden className="hidden gap-6 py-2 text-sm text-tinta-suave lg:grid lg:grid-cols-[1fr_110px_110px_120px_250px]">
+                <span>Producto</span><span>Por menor</span><span>Por mayor</span><span>Se ve en la tienda</span>
               </div>
-            </>
+              <ul>
+                {lista.map((p) => {
+                  const portada = p.producto_medios.sort((a, b) => a.orden - b.orden)[0];
+                  return (
+                    <FilaProducto
+                      key={p.id} id={p.id} nombre={p.nombre} categoria={nombreCategoria.get(p.categoria_id ?? "") ?? "Sin categoría"}
+                      foto={portada ? miniatura(portada, 112, 136) : null} visible={p.visible}
+                      minorista={p.precio_minorista} mayorista={p.precio_mayorista} oferta={p.precio_oferta}
+                    />
+                  );
+                })}
+              </ul>
+            </div>
           )}
         </>
       )}

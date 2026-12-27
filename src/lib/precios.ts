@@ -13,8 +13,10 @@ export function leerPrecio(texto: string): number | null {
   return valor > 0 && valor <= PRECIO_MAXIMO ? valor : null;
 }
 
+export type Precios = { minorista: number; mayorista: number; oferta: number | null };
+
 /** Explica qué precio está mal, o devuelve null si están bien. */
-export function revisarPrecios(p: { minorista: number; mayorista: number; oferta: number | null }) {
+export function revisarPrecios(p: Precios) {
   if (p.mayorista > p.minorista) return "El precio por mayor no puede ser más alto que el precio por menor.";
   if (p.oferta !== null && p.oferta >= p.minorista)
     return `La oferta es de ${mostrarPrecio(p.oferta)}: tiene que ser más baja que el precio por menor.`;
